@@ -40,15 +40,20 @@ so one output can't settle two vaults. Full rules and invariants:
 
 | Item | Value |
 |---|---|
-| Demo vault address | _TBD_ |
-| Vault NFT policy id (smart wallet script hash) | _TBD_ |
-| Settings policy id | _TBD_ |
-| `protocol_fee` script hash | _TBD_ |
-| Treasury address | _TBD_ |
+| Demo vault address | `addr_test1wrpc4vm93n03cs737x5dlwa9why5l52hs5nsfxdhfntepcc5zeg8a` |
+| Vault NFT policy id (smart wallet script hash) | `c38ab3658cdf1c43d1f1a8dfbba575c94fd15785270499b74cd790e3` |
+| Settings policy id | `dfd4862d172b48276336c91b015451fd8ce9707a38537807a207fb91` |
+| `protocol_fee` script hash | `e3f90ed86f4e3374c672747c4767a5404076ac942e63c97dd71f40fa` |
+| `lovelace_spending_period_limit` | `b5a0c882b150d81ec2dface5120a80c58d4b8b153e8179fcce736eb1` |
+| `full_recipient_allow_list` | `2e5664f28eda58e307785bda94f037b0e9dfb774d0bf8304306351d2` |
+| `fee_cap` | `2d1e16583c909341a8b2576c7d6cb7fbe4c15c7a0e347e5e741d7a2d` |
+| Treasury address | `addr_test1qqqf843gmp6dck5yz3qu3dvj7j9u82ny33pscjp9n88nlfa7zc7m7rrr4q80uxyhl8e9th6e7vgdnx8t55a2ltwptpyqxqpgfd` |
+| First agent payment | [`4c4a285f…`](https://preprod.cardanoscan.io/transaction/4c4a285ff81e0ab13b7cbf325350d607d695ca4e08ee1afa752f9924932ab59f) |
 
 All scripts are parameterized per vault (one-shot seed), so every new vault
 gets its own addresses. The values above belong to the demo vault created with
-`just -f off-chain/Justfile vault-create`.
+`just -f off-chain/Justfile vault-create`; its full record (seeds, keys,
+policy) is in [`deployments/preprod-demo.json`](deployments/preprod-demo.json).
 
 ## Run the frontend against Preprod
 

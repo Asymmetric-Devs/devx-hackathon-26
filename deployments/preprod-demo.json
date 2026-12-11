@@ -1,0 +1,25 @@
+{
+  "settingsSeed": {
+    "txHash": "3a49ffef6eb81c1a6d444157ebfd1890fd77175d452e95cea2abb66f42e59b96",
+    "outputIndex": 1
+  },
+  "walletSeed": {
+    "txHash": "a4b63bb6f16e431d2acee31e072553fcba560b67f0d77730a989d49e0c2472a3",
+    "outputIndex": 0
+  },
+  "ownerKeyHash": "84cba9a70e0ff70ea2b9ca50317b3b12cba989bf41937c142fededb4",
+  "agentAddress": "addr_test1qqcz049xpljshcnzft0gkawzu0hlg3zhm72fzusdepdedaa2m47nhl6fx2w50dr6g07pdfq2fz6ffmnyld8vnr77hwhq282lkc",
+  "policy": {
+    "budgetLovelace": 50000000,
+    "intervalMs": 86400000,
+    "allowedRecipients": [
+      "addr_test1qrvxjf2vs8j09dgmuuj9mfc5x29d2yrsqk0etsdkrcpavu853ncgegxaczdlagparltr64ql6yczylnas35n30ej3czqtsrua7"
+    ],
+    "maxNetworkFee": 2000000,
+    "feeBps": 25,
+    "maxAccrued": 2000000
+  },
+  "treasuryAddress": "addr_test1qqqf843gmp6dck5yz3qu3dvj7j9u82ny33pscjp9n88nlfa7zc7m7rrr4q80uxyhl8e9th6e7vgdnx8t55a2ltwptpyqxqpgfd",
+  "networkId": 0,
+  "applyDelay": 60000
+}
