@@ -21,5 +21,27 @@
   },
   "treasuryAddress": "addr_test1qqqf843gmp6dck5yz3qu3dvj7j9u82ny33pscjp9n88nlfa7zc7m7rrr4q80uxyhl8e9th6e7vgdnx8t55a2ltwptpyqxqpgfd",
   "networkId": 0,
-  "applyDelay": 60000
+  "applyDelay": 60000,
+  "referenceScripts": {
+    "wallet": {
+      "txHash": "1ae90345e1da1821dc5917bd3b26348cc9203be6b9b5707bb2046caebab8d182",
+      "outputIndex": 0
+    },
+    "periodLimit": {
+      "txHash": "79d2f59ad40a2a1ca01877bfda5cb91550a3e6809604bce6f66071cb93b6b3bf",
+      "outputIndex": 0
+    },
+    "allowList": {
+      "txHash": "116bb1a84397dc0acd137c303192a87ecbdc852bdc62cd156806f9261374daf8",
+      "outputIndex": 0
+    },
+    "feeCap": {
+      "txHash": "5562d9b2a3f9cae3444174a219d1daa2f96802478fa85d909f81aa6adf03ff43",
+      "outputIndex": 0
+    },
+    "protocolFee": {
+      "txHash": "3bff5ad7a2367eea6cc61e49174c0484816e86e2d9561735de7aee80a674fa1b",
+      "outputIndex": 0
+    }
+  }
 }

@@ -49,6 +49,7 @@ so one output can't settle two vaults. Full rules and invariants:
 | `fee_cap` | `2d1e16583c909341a8b2576c7d6cb7fbe4c15c7a0e347e5e741d7a2d` |
 | Treasury address | `addr_test1qqqf843gmp6dck5yz3qu3dvj7j9u82ny33pscjp9n88nlfa7zc7m7rrr4q80uxyhl8e9th6e7vgdnx8t55a2ltwptpyqxqpgfd` |
 | First agent payment | [`4c4a285f…`](https://preprod.cardanoscan.io/transaction/4c4a285ff81e0ab13b7cbf325350d607d695ca4e08ee1afa752f9924932ab59f) |
+| Agent payment with reference scripts | [`0d7f7c38…`](https://preprod.cardanoscan.io/transaction/0d7f7c3861841b8c0cd7205f05c7b3a72a93da9e1c087fe69f1773d22b0f7c14) (network fee ~0.59 ADA, down from ~1.00 inline) |
 
 All scripts are parameterized per vault (one-shot seed), so every new vault
 gets its own addresses. The values above belong to the demo vault created with
