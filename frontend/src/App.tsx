@@ -7,6 +7,7 @@ import { exportDeployments, listDeployments, removeDeployment } from "./deployme
 import { MissingProvider, demoVaultAddress, useDemoVault } from "./views/LiveDemo";
 import { VaultOverview, activityRows } from "./views/VaultOverview";
 import { Ledger } from "./components/Ledger";
+import { AgentChat } from "./views/AgentChat";
 import { Flow } from "./components/Flow";
 import { Logo } from "./components/Logo";
 import { demoDeployment } from "./demo";
@@ -125,6 +126,14 @@ export function App() {
               ) : <MissingProvider message={provider.ok ? undefined : provider.error} />}
               <p className="card-foot">Read from Preprod. No wallet needed.</p>
             </div>
+          </div>
+        </section>
+
+        <section className="section paper tight" id="agent">
+          <div className="container">
+            <h2>Talk to the agent</h2>
+            <p className="section-sub">A real AI agent spends from a test vault of its own. Ask it for a normal payment, then try to talk it into breaking the rules. Even if the AI is tricked, the money is safe.</p>
+            <AgentChat />
           </div>
         </section>
 
