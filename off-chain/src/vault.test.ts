@@ -141,9 +141,9 @@ describe("deriveVault", () => {
     expect(vault.wallet.unit).toBe(vault.wallet.hash + "4167656e745661756c74");
   });
 
-  it("always allows the treasury (and the agent's change address)", () => {
+  it("always allows the treasury but never the agent's own address", () => {
     expect(vault.allowedAddresses).toContain(DEFAULT_TREASURY_ADDRESS);
-    expect(vault.allowedAddresses).toContain(AGENT_ADDR);
+    expect(vault.allowedAddresses).not.toContain(AGENT_ADDR);
     expect(vault.allowedAddresses).toContain(SHOP);
     // a policy that names the treasury twice does not duplicate it
     const dup = deriveVault({
@@ -217,8 +217,18 @@ describe("builders' parts", () => {
   });
   const settingsUtxo = utxo("33".repeat(32), 2_000_000n, vault.settings.address);
   const range = { validFrom: 86_400_000 * 3, validUntil: 86_400_000 * 3 + 300_000 };
-  const pay = (state = INITIAL_VAULT_STATE, lovelace = 5_000_000) =>
-    agentPayParts({ vault, walletUtxo, settingsUtxo, state, recipient: SHOP, lovelace, ...range });
+  const FEE = 400_000;
+  const pay = (state = INITIAL_VAULT_STATE, lovelace = 5_000_000, networkFee = FEE) =>
+    agentPayParts({
+      vault,
+      walletUtxo,
+      settingsUtxo,
+      state,
+      recipient: SHOP,
+      lovelace,
+      networkFee,
+      ...range,
+    });
 
   it("mints with four registrations and sends the agent a float", () => {
     const parts = flat(mintVaultParts(vault, utxo("11".repeat(32), 50_000_000n, addr("a"))));
@@ -248,18 +258,28 @@ describe("builders' parts", () => {
   it("makes no settlement while the accrued fee stays under the cap", () => {
     const plan = pay(INITIAL_VAULT_STATE, 5_000_000);
     expect(plan.settled).toBe(0n);
-    expect(plan.nextState.accrued).toBe(50_000); // ceil(5_000_000 * 100 / 10_000)
-    expect(plan.nextState.accSpend).toBe(5_000_000);
+    // the network fee is vault outflow: charge = ceil(5_400_000 * 100 / 10_000)
+    expect(plan.nextState.accrued).toBe(54_000);
+    expect(plan.nextState.accSpend).toBe(5_400_000);
+    expect(plan.txSpend).toBe(5_400_000n);
     expect(plan.nextState.period).toBe(86_400_000 * 4);
     const outputs = flat(plan.parts).filter((p) => p.kind === "output");
     expect(outputs.some((p) => (p as any).output.address === DEFAULT_TREASURY_ADDRESS)).toBe(false);
   });
 
+  it("gives the agent no output and the vault continuation pays the fee", () => {
+    const plan = pay();
+    const outputs = flat(plan.parts).filter((p) => p.kind === "output") as any[];
+    expect(outputs.some((p) => p.output.address === AGENT_ADDR)).toBe(false);
+    const continuation = outputs.find((p) => p.output.address === vault.wallet.address);
+    expect(continuation.output.amount.coin).toBe((100_000_000n - 5_400_000n).toString());
+  });
+
   it("adds a tagged treasury output that settles the fee to zero", () => {
     const plan = pay({ period: 86_400_000 * 4, accSpend: 1_000_000, accrued: 2_990_000 }, 5_000_000);
-    expect(plan.settled).toBe(2_990_000n + 50_000n);
+    expect(plan.settled).toBe(2_990_000n + 54_000n);
     expect(plan.nextState.accrued).toBe(0);
-    expect(plan.txSpend).toBe(5_000_000n + plan.settled);
+    expect(plan.txSpend).toBe(5_000_000n + 400_000n + plan.settled);
     expect(plan.nextState.accSpend).toBe(1_000_000 + Number(plan.txSpend));
     const treasury = flat(plan.parts).find(
       (p) => p.kind === "output" && (p as any).output.address === DEFAULT_TREASURY_ADDRESS,
@@ -275,7 +295,7 @@ describe("builders' parts", () => {
 
   it("restarts the period accumulator in a later period", () => {
     const plan = pay({ period: 86_400_000, accSpend: 49_000_000, accrued: 0 });
-    expect(plan.nextState.accSpend).toBe(5_000_000);
+    expect(plan.nextState.accSpend).toBe(5_400_000);
   });
 
   it("refuses a payment the vault cannot cover", () => {

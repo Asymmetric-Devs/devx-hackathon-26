@@ -91,10 +91,15 @@ function requireDeployment(): VaultDeployment {
   return deployment;
 }
 
-async function signAndWait(ctx: Ctx, built: BuiltTx): Promise<string> {
+/**
+ * Sign, submit and wait for confirmation. `watch` is the address that must
+ * list the tx's outputs: the signer's by default; an agent payment creates no
+ * output for the agent, so it watches the vault instead.
+ */
+async function signAndWait(ctx: Ctx, built: BuiltTx, watch = ctx.address): Promise<string> {
   await built.sign();
   await built.submit();
-  await waitForTx(ctx.provider, built.txHash, ctx.address);
+  await waitForTx(ctx.provider, built.txHash, watch);
   return built.txHash;
 }
 
@@ -188,13 +193,14 @@ async function vaultDeposit(amount: string): Promise<void> {
 
 async function agentPay(recipient: string, amount: string): Promise<void> {
   const ctx = await connect("agent");
+  const deployment = requireDeployment();
   const { built, settled, nextState } = await buildAgentPay(
     ctx.input,
-    requireDeployment(),
+    deployment,
     recipient,
     lovelace(amount, "lovelace"),
   );
-  const tx = await signAndWait(ctx, built);
+  const tx = await signAndWait(ctx, built, deriveVault(deployment).wallet.address);
   console.log(`Paid ${amount} lovelace to ${recipient}. tx: ${tx}`);
   if (settled > 0n) console.log(`  settled ${settled} lovelace of protocol fee to the treasury`);
   console.log(`  accrued fee now ${nextState.accrued} lovelace`);

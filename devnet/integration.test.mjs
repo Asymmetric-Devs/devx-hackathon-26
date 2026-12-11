@@ -124,7 +124,12 @@ async function main() {
     if (validators.length === 0) {
       fail("../blueprint/plutus.json has no validators.");
     }
-    pass(`Blueprint loaded: ${validators.length} validator(s) ready to deploy against the devnet.`);
+    // The AgentVault blueprint must carry the protocol_fee spender (the
+    // contracts-library validators are bundled in @contracts-library/meshjs).
+    if (!validators.some((v) => String(v.title).startsWith("protocol_fee."))) {
+      fail("../blueprint/plutus.json has no protocol_fee validator (stale blueprint? run just build).");
+    }
+    pass(`Blueprint loaded: ${validators.length} validator(s), including protocol_fee, ready to deploy against the devnet.`);
   } else {
     skip("No ../blueprint/plutus.json yet — build the on-chain component to deploy against the devnet.");
   }
