@@ -47,6 +47,13 @@ vault-deposit lovelace: _install
 agent-pay address lovelace: _install
     npx tsx src/cli.ts agent-pay {{address}} {{lovelace}}
 
+# Demo agent for the pitch: buys from the first allowed recipient every
+# `interval` ms (steps times), and on iteration `attack-at` plays a compromised
+# agent that the chain blocks. Options: steps=4 interval=30000 attack-at=3
+# --overspend (also try to exceed the budget). Uses AGENT_MNEMONIC + vault.json.
+agent-demo *args: _install
+    npx tsx src/cli.ts agent-demo {{args}}
+
 # Publish the vault's wallet and spender scripts once as reference scripts
 # (owner pays; the min-ADA of the five outputs stays locked) so agent payments
 # cost a fraction of the network fee. Works on an existing vault.json.
