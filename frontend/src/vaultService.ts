@@ -15,6 +15,7 @@ import {
 } from "@agentvault/off-chain";
 import { config } from "./config";
 import { DEFAULT_APPLY_DELAY_MS, DEMO_PAYMENT_LOVELACE, explainRejection, toVaultPolicy, type AttackKind } from "./logic";
+import { blockedSpender, describeTx, SPENDER_REASONS, type TxContext, type TxSummary } from "./insight";
 import { addDeployment, loadAgentMnemonic, saveAgentMnemonic } from "./deployments";
 import type { Policy, StoredVault } from "./types";
 
@@ -158,7 +159,11 @@ export async function agentPayment(args: {
     const txHash = await signSubmitWait(provider, built);
     return { ok: true, txHash, recipient, lovelace };
   } catch (e) {
-    return { ok: false, reason: explainRejection(e, kind === "valid" ? undefined : kind), recipient, lovelace };
+    const spender = blockedSpender(e, deriveVault(d).spenderHashes);
+    const reason = spender
+      ? `Rejected on-chain: ${SPENDER_REASONS[spender]}.`
+      : explainRejection(e, kind === "valid" ? undefined : kind);
+    return { ok: false, reason, recipient, lovelace };
   }
 }
 
@@ -188,4 +193,30 @@ export async function vaultHistory(provider: Provider, vaultAddress: string): Pr
   } catch {
     return [];
   }
+}
+
+export interface ActivityItem { txHash: string; time?: number; summary: TxSummary | null }
+
+/** Address labels and roles of a deployment, for naming activity rows. */
+export function vaultContext(d: VaultDeployment, labels: { supplier?: string } = {}): TxContext {
+  const recipients = d.policy.allowedRecipients;
+  const map: Record<string, string> = {
+    [d.treasuryAddress]: "Treasury",
+    [d.agentAddress]: "Agent",
+  };
+  recipients.forEach((r, i) => { map[r] = recipients.length === 1 ? (labels.supplier ?? "Supplier") : `Recipient ${i + 1}`; });
+  return { vault: deriveVault(d).wallet.address, labels: map, recipients, treasury: d.treasuryAddress };
+}
+
+/** The newest vault transactions with a one-line summary each (summary is null if the tx cannot be read). */
+export async function vaultActivity(provider: Provider, d: VaultDeployment, limit = 8): Promise<ActivityItem[]> {
+  const ctx = vaultContext(d);
+  const items = (await vaultHistory(provider, ctx.vault)).slice(0, limit);
+  return Promise.all(items.map(async (h) => {
+    try {
+      return { txHash: h.txHash, time: h.time, summary: describeTx(await provider.fetchTxInfo(h.txHash), ctx) };
+    } catch {
+      return { txHash: h.txHash, time: h.time, summary: null };
+    }
+  }));
 }

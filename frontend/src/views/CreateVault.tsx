@@ -1,7 +1,9 @@
 import { useState } from "react";
 import type { Policy, PolicyForm, StoredVault } from "../types";
 import { validatePolicyForm } from "../validation";
+import { shortAddress } from "../insight";
 import { explorerTx } from "../logic";
+import { DEMO_SUPPLIER } from "../demo";
 import type { CreateStep } from "../vaultService";
 
 export interface CreateVaultProps {
@@ -10,14 +12,14 @@ export interface CreateVaultProps {
 }
 
 const STEPS: { id: CreateStep; label: string }[] = [
-  { id: "settings", label: "1. Launch settings" },
-  { id: "mint", label: "2. Mint vault NFT and fund the agent" },
-  { id: "fund", label: "3. Deposit into the vault" },
+  { id: "settings", label: "Set up the vault rules" },
+  { id: "mint", label: "Create the vault and give the agent gas money" },
+  { id: "fund", label: "Deposit your funds" },
 ];
 
 export function CreateVault({ onCreate, disabled }: CreateVaultProps) {
   const [form, setForm] = useState<PolicyForm>({
-    budgetAda: "", period: "day", recipients: [], maxNetworkFeeAda: "2", initialDepositAda: "",
+    budgetAda: "50", period: "day", recipients: [], maxNetworkFeeAda: "2", initialDepositAda: "100",
   });
   const [recipient, setRecipient] = useState("");
   const [errors, setErrors] = useState<Partial<Record<keyof PolicyForm, string>>>({});
@@ -46,34 +48,50 @@ export function CreateVault({ onCreate, disabled }: CreateVaultProps) {
   };
 
   return (
-    <form onSubmit={submit} className="card">
-      <h2>Create vault</h2>
-      <label>Budget (ADA)<input value={form.budgetAda} onChange={(e) => set("budgetAda", e.target.value)} /></label>
-      {errors.budgetAda && <p className="error">{errors.budgetAda}</p>}
-      <label>Period
-        <select value={form.period} onChange={(e) => set("period", e.target.value as PolicyForm["period"])}>
-          <option value="day">day</option><option value="week">week</option>
-        </select>
-      </label>
-      <label>Max network fee (ADA)<input value={form.maxNetworkFeeAda} onChange={(e) => set("maxNetworkFeeAda", e.target.value)} /></label>
-      {errors.maxNetworkFeeAda && <p className="error">{errors.maxNetworkFeeAda}</p>}
-      <label>Initial deposit (ADA)<input value={form.initialDepositAda} onChange={(e) => set("initialDepositAda", e.target.value)} /></label>
-      {errors.initialDepositAda && <p className="error">{errors.initialDepositAda}</p>}
-      <label>Allowed recipients
-        <span className="row">
-          <input value={recipient} placeholder="addr_test1..." onChange={(e) => setRecipient(e.target.value)} />
+    <form onSubmit={submit} className="stack form">
+      <div className="field">
+        <label htmlFor="budget">Spending budget (ADA)</label>
+        <div className="row">
+          <input id="budget" inputMode="decimal" value={form.budgetAda} onChange={(e) => set("budgetAda", e.target.value)} />
+          <select aria-label="Period" value={form.period} onChange={(e) => set("period", e.target.value as PolicyForm["period"])}>
+            <option value="day">per day</option><option value="week">per week</option>
+          </select>
+        </div>
+        <span className="help">The most your agent can spend in one period, in total. The chain refuses anything above it.</span>
+        {errors.budgetAda && <span className="field-error">{errors.budgetAda}</span>}
+      </div>
+      <div className="field">
+        <label htmlFor="fee">Network fee cap (ADA)</label>
+        <input id="fee" inputMode="decimal" value={form.maxNetworkFeeAda} onChange={(e) => set("maxNetworkFeeAda", e.target.value)} />
+        <span className="help">The highest Cardano transaction fee the agent may pay on a single payment.</span>
+        {errors.maxNetworkFeeAda && <span className="field-error">{errors.maxNetworkFeeAda}</span>}
+      </div>
+      <div className="field">
+        <label htmlFor="deposit">Initial deposit (ADA)</label>
+        <input id="deposit" inputMode="decimal" value={form.initialDepositAda} onChange={(e) => set("initialDepositAda", e.target.value)} />
+        <span className="help">Funds moved from your wallet into the vault. You can close the vault and take them back at any time.</span>
+        {errors.initialDepositAda && <span className="field-error">{errors.initialDepositAda}</span>}
+      </div>
+      <div className="field">
+        <label htmlFor="recipient">Approved recipients</label>
+        <div className="row">
+          <input id="recipient" value={recipient} placeholder="addr_test1..." onChange={(e) => setRecipient(e.target.value)} />
           <button type="button" onClick={() => { if (recipient.trim()) { set("recipients", [...form.recipients, recipient.trim()]); setRecipient(""); } }}>Add</button>
-        </span>
-      </label>
-      <ul>
-        {form.recipients.map((r, i) => (
-          <li key={r + i}><code>{r}</code>{" "}
-            <button type="button" onClick={() => set("recipients", form.recipients.filter((_, j) => j !== i))}>Remove</button>
-          </li>
-        ))}
-      </ul>
-      {errors.recipients && <p className="error">{errors.recipients}</p>}
-      <button type="submit" disabled={disabled || busy}>{busy ? "Creating..." : "Create vault"}</button>
+        </div>
+        <span className="help">The only addresses the agent can ever pay. <button type="button" className="link"
+          onClick={() => !form.recipients.includes(DEMO_SUPPLIER) && set("recipients", [...form.recipients, DEMO_SUPPLIER])}>Use demo supplier</button></span>
+        {errors.recipients && <span className="field-error">{errors.recipients}</span>}
+        {form.recipients.length > 0 && (
+          <ul className="tags">
+            {form.recipients.map((r, i) => (
+              <li key={r + i} className="chip rule"><code title={r}>{shortAddress(r)}</code>
+                <button type="button" className="x" aria-label="Remove" onClick={() => set("recipients", form.recipients.filter((_, j) => j !== i))}>x</button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <button type="submit" className="primary" disabled={disabled || busy}>{busy ? "Creating..." : "Create vault"}</button>
       {Object.keys(steps).length > 0 && (
         <ol className="steps">
           {STEPS.map((st) => {
@@ -81,20 +99,19 @@ export function CreateVault({ onCreate, disabled }: CreateVaultProps) {
             return (
               <li key={st.id}>
                 {st.label}{" "}
-                {s?.phase === "signing" && <em>sign in your wallet, then waiting for confirmation...</em>}
+                {s?.phase === "signing" && <em className="muted">sign in your wallet, then waiting for confirmation...</em>}
                 {s?.phase === "done" && s.txHash && <a href={explorerTx(s.txHash)} target="_blank" rel="noreferrer">{s.txHash.slice(0, 16)}...</a>}
               </li>
             );
           })}
         </ol>
       )}
-      {status && <p className="error">{status}</p>}
+      {status && <p className="notice error">{status}</p>}
       {created && (
-        <div>
-          <p>Vault created.</p>
-          <p>Address <code>{created.vaultAddress}</code></p>
-          <p>Policy id <code>{created.policyId}</code></p>
-          <p>Agent <code>{created.deployment.agentAddress}</code></p>
+        <div className="notice ok">
+          <strong>Vault created.</strong>
+          <div className="small">Address <code>{created.vaultAddress}</code></div>
+          <div className="small">Agent <code>{created.deployment.agentAddress}</code></div>
         </div>
       )}
     </form>

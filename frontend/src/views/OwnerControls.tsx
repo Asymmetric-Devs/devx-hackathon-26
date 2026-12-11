@@ -42,14 +42,13 @@ export function OwnerControls({ vault, state, disabled, onPropose, onApply, onCl
   const revoked = state ? !state.agentActive : false;
 
   return (
-    <section className="card">
-      <h2>Owner controls</h2>
-      {!vault ? <p>No vault selected.</p> : (
+    <section>
+      {!vault ? <p className="muted">No vault yet.</p> : (
         <>
-          <div>
+          <div className="subcard">
             <h3>Revoke agent</h3>
             <p>Two transactions: propose, then apply once the delay has passed.</p>
-            <div className="row">
+            <div className="row wrap">
               <button disabled={disabled || busy || revoked || pending}
                 onClick={() => run(async () => {
                   const r = await onPropose();
@@ -63,7 +62,7 @@ export function OwnerControls({ vault, state, disabled, onPropose, onApply, onCl
             </div>
             {revoked && <p>The agent has been revoked.</p>}
           </div>
-          <div>
+          <div className="subcard">
             <h3>Close vault</h3>
             <p>Kill switch: burns the vault NFT and returns all funds to the owner.</p>
             <button disabled={disabled || busy}
@@ -73,7 +72,7 @@ export function OwnerControls({ vault, state, disabled, onPropose, onApply, onCl
           </div>
           {busy && <p>Sign in your wallet, then waiting for confirmation...</p>}
           {msg && (
-            <p className={msg.error ? "error" : "ok"}>
+            <p className={msg.error ? "notice error" : "notice ok"}>
               {msg.text}{" "}
               {msg.txHash && <a href={explorerTx(msg.txHash)} target="_blank" rel="noreferrer">{msg.txHash.slice(0, 16)}...</a>}
             </p>

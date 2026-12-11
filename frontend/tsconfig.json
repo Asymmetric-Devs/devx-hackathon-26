@@ -6,6 +6,7 @@
     "moduleResolution": "bundler",
     "jsx": "react-jsx",
     "strict": true,
+    "resolveJsonModule": true,
     "skipLibCheck": true,
     "noEmit": true,
     "isolatedModules": true,
@@ -16,5 +17,5 @@
     },
     "types": ["vite/client"]
   },
-  "include": ["src", "../off-chain/src/blueprint.ts", "../off-chain/src/blueprint.generated.ts", "../off-chain/src/vault.ts", "../off-chain/src/index.ts", "vite.config.ts"]
+  "include": ["src", "../off-chain/src/blueprint.ts", "../off-chain/src/blueprint.generated.ts", "../off-chain/src/vault.ts", "../off-chain/src/index.ts", "../deployments/preprod-demo.json", "vite.config.ts"]
 }
