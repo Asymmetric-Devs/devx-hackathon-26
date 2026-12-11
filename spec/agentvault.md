@@ -86,9 +86,32 @@ All are built with the library's MeshJS parts.
 |---|---|---|
 | Create vault | Owner | Launch the vault's Settings (`members: [agent]`), mint the vault NFT, register the four spender scripts, fund the vault, send the agent a small ADA float for fees and collateral. |
 | Deposit | Anyone | Add funds (no depositor scripts: deposits are open). |
+| Publish reference scripts | Owner | Optional, once: five unspendable outputs holding the wallet and spender scripts (see below). |
 | Agent payment | Agent | `Spend`: one payout to an allowed recipient; every spender runs; when needed, a tagged treasury output settles accrued fees. |
 | Revoke agent | Owner | Settings `propose` + `apply` replacing the member with the owner's key. Takes effect after `apply_delay`. |
 | Close (kill switch) | Owner | `Close`: burn the NFT, unregister the scripts, return all funds to the owner. Immediate. |
+
+## Reference scripts
+
+Carrying the wallet script and the four spenders inline made an agent payment
+cost about 1 ADA in network fees. The owner can instead publish each of the five
+scripts once as a **reference script** and every later transaction (agent
+payment, deposit, close) points at those outputs. This changes no script, no
+hash and no rule, so a vault created without them keeps working and can get
+them later (`just vault-publish-refs` in `off-chain/`).
+
+- **Where.** Five outputs (one script each, no datum) at the script address of
+  the native script `any []`. That script can never be satisfied, so the
+  outputs are unspendable: no wallet picks them up as ordinary inputs and nobody,
+  a compromised owner key included, can remove a script the vault depends on.
+- **Cost.** The owner pays the transaction fees and the min-ADA of the five
+  outputs (it scales with script size). That ADA is **locked for good**: it is
+  never refunded, not even on `Close`.
+- **Recorded in** `VaultDeployment.referenceScripts` (`vault.json`), optional.
+  Only the wallet and the four spenders are published; Settings transactions
+  (revoke) still carry the Settings script inline.
+- **Not a trust point.** A transaction names the script by hash, so the ledger
+  runs exactly the script with that hash whatever output it sits in.
 
 ## Invariants
 

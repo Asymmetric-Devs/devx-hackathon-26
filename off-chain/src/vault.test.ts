@@ -23,6 +23,8 @@ import {
   nextPeriodState,
   periodEnd,
   proposeRevokeParts,
+  referenceScriptsAddress,
+  waitForVaultUtxo,
   settlementAmount,
   validatePolicy,
   vaultWalletDatum,
@@ -316,5 +318,89 @@ describe("builders' parts", () => {
     const close = flat(closeVaultParts(vault, walletUtxo));
     expect(close.filter((p) => p.kind === "certificate")).toHaveLength(4);
     expect(close.some((p) => p.kind === "mint")).toBe(true);
+  });
+});
+
+describe("reference scripts", () => {
+  const REFS = Object.fromEntries(
+    ["wallet", "periodLimit", "allowList", "feeCap", "protocolFee"].map((n, i) => [
+      n,
+      { txHash: String(i + 1).repeat(64), outputIndex: 0 },
+    ]),
+  ) as NonNullable<VaultDeployment["referenceScripts"]>;
+  const plain = deriveVault(DEPLOYMENT);
+  const withRefs = deriveVault({ ...DEPLOYMENT, referenceScripts: REFS });
+  const walletUtxo = utxo("22".repeat(32), 100_000_000n, plain.wallet.address, { plutusData: "d87980" });
+  const settingsUtxo = utxo("33".repeat(32), 2_000_000n, plain.settings.address);
+  const sourcesOf = (parts: unknown) => {
+    const out: string[] = [];
+    const walk = (n: unknown) => {
+      if (Array.isArray(n)) n.forEach(walk);
+      else if (n && typeof n === "object") {
+        const o = n as Record<string, unknown>;
+        if (o.type === "attached" || o.type === "reference") out.push(o.type as string);
+        else Object.values(o).forEach(walk);
+      }
+    };
+    walk(parts);
+    return out;
+  };
+
+  it("does not change any script hash", () => {
+    expect(withRefs.wallet.hash).toBe(plain.wallet.hash);
+    expect(withRefs.spenderHashes).toEqual(plain.spenderHashes);
+    expect(withRefs.settings.hash).toBe(plain.settings.hash);
+  });
+
+  it("publishes to an address nobody can spend from", () => {
+    // script address of the native script `any []`: header 0x70 (testnet script, no stake)
+    expect(referenceScriptsAddress(0)).toBe(
+      "addr_test1wpfdc02rkmfyvh5kzzwwwk4kr2l9a8qa3g7feehl3ga022qez7f2d",
+    );
+  });
+
+  it("points the wallet and the four spenders at reference UTxOs in agent pay", () => {
+    const args = {
+      walletUtxo, settingsUtxo, state: INITIAL_VAULT_STATE, recipient: SHOP, lovelace: 5_000_000,
+      networkFee: 400_000, validFrom: 86_400_000 * 3, validUntil: 86_400_000 * 3 + 300_000,
+    };
+    expect(sourcesOf(agentPayParts({ vault: plain, ...args }).parts)).toEqual(Array(5).fill("attached"));
+    expect(sourcesOf(agentPayParts({ vault: withRefs, ...args }).parts)).toEqual(Array(5).fill("reference"));
+  });
+
+  it("uses them to deposit and close too", () => {
+    expect(sourcesOf(depositParts(withRefs, walletUtxo, INITIAL_VAULT_STATE, 5_000_000))).toEqual(["reference"]);
+    // wallet spend + wallet burn + four deregistrations
+    expect(sourcesOf(closeVaultParts(withRefs, walletUtxo))).toEqual(Array(6).fill("reference"));
+  });
+});
+
+describe("waitForVaultUtxo", () => {
+  const vault = deriveVault(DEPLOYMENT);
+  const fetcherShowing = (txHashes: string[]) => {
+    let calls = 0;
+    return {
+      calls: () => calls,
+      fetchAddressUTxOs: async () => {
+        const txHash = txHashes[Math.min(calls++, txHashes.length - 1)]!;
+        return [utxo(txHash, 5_000_000n, vault.wallet.address, { plutusData: "d87980" })];
+      },
+    } as any;
+  };
+
+  it("polls until the vault UTxO is the output of the transaction", async () => {
+    const f = fetcherShowing(["aa".repeat(32), "aa".repeat(32), "bb".repeat(32)]);
+    const found = await waitForVaultUtxo(f, DEPLOYMENT, "bb".repeat(32), { intervalMs: 1 });
+    expect(found.input.txHash).toBe("bb".repeat(32));
+    expect(f.calls()).toBe(3);
+  });
+
+  it("times out when it never shows", async () => {
+    await expect(
+      waitForVaultUtxo(fetcherShowing(["aa".repeat(32)]), DEPLOYMENT, "bb".repeat(32), {
+        intervalMs: 1,
+        timeoutMs: 20,
+      }),
+    ).rejects.toThrow(/did not show up/);
   });
 });

@@ -47,6 +47,12 @@ vault-deposit lovelace: _install
 agent-pay address lovelace: _install
     npx tsx src/cli.ts agent-pay {{address}} {{lovelace}}
 
+# Publish the vault's wallet and spender scripts once as reference scripts
+# (owner pays; the min-ADA of the five outputs stays locked) so agent payments
+# cost a fraction of the network fee. Works on an existing vault.json.
+vault-publish-refs: _install
+    npx tsx src/cli.ts vault-publish-refs
+
 # Balance, period budget, accrued protocol fee and signer set of the vault.
 vault-status: _install
     npx tsx src/cli.ts vault-status

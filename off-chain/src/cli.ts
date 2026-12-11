@@ -23,7 +23,9 @@ import {
   buildRevokeAgent,
   createVault,
   deriveVault,
+  publishReferenceScripts,
   readVaultState,
+  waitForVaultUtxo,
   type VaultDeployment,
   type VaultPolicy,
   type VaultTxInput,
@@ -38,6 +40,7 @@ import {
 //   npx tsx src/cli.ts vault-create [key=value ...]
 //   npx tsx src/cli.ts vault-deposit <lovelace>
 //   npx tsx src/cli.ts agent-pay <address> <lovelace>
+//   npx tsx src/cli.ts vault-publish-refs
 //   npx tsx src/cli.ts vault-status
 //   npx tsx src/cli.ts vault-revoke
 //   npx tsx src/cli.ts vault-close
@@ -179,16 +182,43 @@ async function vaultCreate(args: string[]): Promise<void> {
     },
   );
   saveDeployment(deployment);
-  const vault = deriveVault(deployment);
+  console.log(`Vault created. Publishing its scripts as reference scripts…`);
+  const published = await publishRefs(owner, deployment);
+  const vault = deriveVault(published);
   console.log(`Vault created and funded with ${fundLovelace / ADA} ADA.`);
   console.log(`  address: ${vault.wallet.address}`);
   console.log(`  saved to ${DEPLOYMENT_FILE}`);
 }
 
+async function publishRefs(owner: Ctx, deployment: VaultDeployment): Promise<VaultDeployment> {
+  const published = await publishReferenceScripts(owner.input, deployment, async (built, name) => {
+    const tx = await signAndWait(owner, built);
+    console.log(`  ${name}: ${tx}`);
+    return tx;
+  });
+  saveDeployment(published);
+  return published;
+}
+
+/** Publish reference scripts for an existing vault (the owner pays; the min-ADA stays locked). */
+async function vaultPublishRefs(): Promise<void> {
+  const owner = await connect("owner");
+  const deployment = requireDeployment();
+  if (deployment.referenceScripts) {
+    console.log("This vault already has reference scripts; nothing to do.");
+    return;
+  }
+  await publishRefs(owner, deployment);
+  console.log(`Reference scripts published; saved to ${DEPLOYMENT_FILE}`);
+}
+
 async function vaultDeposit(amount: string): Promise<void> {
   const ctx = await connect("owner");
-  const built = await buildDeposit(ctx.input, requireDeployment(), lovelace(amount, "lovelace"));
-  console.log(`Deposited. tx: ${await signAndWait(ctx, built)}`);
+  const deployment = requireDeployment();
+  const built = await buildDeposit(ctx.input, deployment, lovelace(amount, "lovelace"));
+  const tx = await signAndWait(ctx, built);
+  await waitForVaultUtxo(ctx.provider, deployment, tx);
+  console.log(`Deposited. tx: ${tx}`);
 }
 
 async function agentPay(recipient: string, amount: string): Promise<void> {
@@ -201,6 +231,7 @@ async function agentPay(recipient: string, amount: string): Promise<void> {
     lovelace(amount, "lovelace"),
   );
   const tx = await signAndWait(ctx, built, deriveVault(deployment).wallet.address);
+  await waitForVaultUtxo(ctx.provider, deployment, tx);
   console.log(`Paid ${amount} lovelace to ${recipient}. tx: ${tx}`);
   if (settled > 0n) console.log(`  settled ${settled} lovelace of protocol fee to the treasury`);
   console.log(`  accrued fee now ${nextState.accrued} lovelace`);
@@ -261,6 +292,9 @@ async function main(): Promise<void> {
       if (args.length < 2) throw new Error("usage: agent-pay <address> <lovelace>");
       await agentPay(args[0]!, args[1]!);
       break;
+    case "vault-publish-refs":
+      await vaultPublishRefs();
+      break;
     case "vault-status":
       await vaultStatus();
       break;
@@ -273,7 +307,7 @@ async function main(): Promise<void> {
     default:
       throw new Error(
         `Unknown command "${command}". Use: status | vault-create | vault-deposit | ` +
-          "agent-pay | vault-status | vault-revoke | vault-close",
+          "agent-pay | vault-publish-refs | vault-status | vault-revoke | vault-close",
       );
   }
 }

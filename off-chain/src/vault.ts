@@ -13,6 +13,7 @@ import {
   pubKeyAddress,
   resolveScriptHash,
   serializeAddressObj,
+  serializeNativeScript,
   stringToHex,
   toMeshUtxo,
   TxBuilder,
@@ -116,6 +117,19 @@ export type VaultPolicy = {
 };
 
 /** Everything needed to re-derive every script and address of a vault. */
+/**
+ * Where the vault's five scripts sit as reference scripts (see
+ * `publishReferenceScripts`). Optional on a deployment: without it every
+ * transaction carries the scripts inline.
+ */
+export type ReferenceScripts = {
+  wallet: TxRef;
+  periodLimit: TxRef;
+  allowList: TxRef;
+  feeCap: TxRef;
+  protocolFee: TxRef;
+};
+
 export type VaultDeployment = {
   settingsSeed: TxRef;
   walletSeed: TxRef;
@@ -132,6 +146,11 @@ export type VaultDeployment = {
   networkId: 0 | 1;
   /** Minimum ms between proposing a Settings change and applying it. */
   applyDelay: number;
+  /**
+   * Reference-script UTxOs of the wallet and spender scripts. Not an input of
+   * any script hash: adding or removing it never changes the vault.
+   */
+  referenceScripts?: ReferenceScripts;
 };
 
 export type DerivedVault = {
@@ -564,6 +583,82 @@ function withWalletMinLovelace(parts: PartEntry[]): PartEntry[] {
   return walk(parts) as PartEntry[];
 }
 
+
+// ---------------------------------------------------------------------------
+// Reference scripts
+// ---------------------------------------------------------------------------
+
+/**
+ * The address reference scripts are published to: the script address of the
+ * native script `any []`, which no witness can ever satisfy. Outputs there are
+ * unspendable, so no wallet can pick one up as an ordinary input and nobody
+ * (a compromised owner key included) can remove a script the vault relies on.
+ * The price is that the min-ADA of each output is locked for good.
+ */
+export function referenceScriptsAddress(networkId: 0 | 1): string {
+  return serializeNativeScript({ type: "any", scripts: [] }, undefined, networkId).address;
+}
+
+type ScriptName = keyof ReferenceScripts;
+
+/** The vault's five scripts by role, in publishing order. */
+export function vaultScriptsByName(vault: DerivedVault): Record<ScriptName, PlutusScript> {
+  return {
+    wallet: vault.wallet.script,
+    periodLimit: vault.spenders.periodLimit,
+    allowList: vault.spenders.allowList,
+    feeCap: vault.spenders.feeCap,
+    protocolFee: vault.spenders.protocolFee,
+  };
+}
+
+const SCRIPT_NAMES: ScriptName[] = ["wallet", "periodLimit", "allowList", "feeCap", "protocolFee"];
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v) && !(v instanceof Uint8Array);
+
+/**
+ * Use the vault's reference scripts in `parts` (when the deployment has them):
+ * every witness that attaches one of the five scripts inline points at its
+ * reference UTxO instead. Scripts that are not published (Settings) stay
+ * inline. The scripts, and so their hashes, are the same.
+ */
+export function withReferenceScripts(vault: DerivedVault, parts: PartEntry[]): PartEntry[] {
+  const refs = vault.deployment.referenceScripts;
+  if (!refs) return parts;
+  const byHash = new Map<string, TxRef>();
+  for (const name of SCRIPT_NAMES) {
+    const script = vaultScriptsByName(vault)[name];
+    byHash.set(resolveScriptHash(script.code, script.version), refs[name]);
+  }
+  const walk = (node: unknown): unknown => {
+    if (Array.isArray(node)) return node.map(walk);
+    if (!isRecord(node)) return node;
+    const ref = node.type === "attached" ? byHash.get(String(node.scriptHash)) : undefined;
+    if (ref !== undefined) {
+      return {
+        type: "reference",
+        input: { transaction_id: ref.txHash, index: ref.outputIndex },
+        version: node.version,
+        scriptHash: node.scriptHash,
+      };
+    }
+    return Object.fromEntries(Object.entries(node).map(([k, v]) => [k, walk(v)]));
+  };
+  return walk(parts) as PartEntry[];
+}
+
+/** One transaction that publishes `script` as a reference script (output 0 of its outputs at the address). */
+export function publishScriptParts(vault: DerivedVault, name: ScriptName): PartEntry[] {
+  return [
+    output({
+      address: referenceScriptsAddress(vault.deployment.networkId),
+      value: {},
+      scriptRef: vaultScriptsByName(vault)[name],
+    }),
+  ];
+}
+
 /**
  * Mint the vault NFT, register the four spenders, and send the agent its ADA
  * float. The vault holds only the minimum ADA after this; fund it with a
@@ -599,12 +694,15 @@ export function depositParts(
   state: VaultDatumState,
   lovelace: number | bigint,
 ): PartEntry[] {
-  return walletDepositParts({
-    script: vault.wallet.script,
-    walletUtxo,
-    datum: vaultWalletDatum(vault, state),
-    deposit: [{ unit: "lovelace", quantity: lovelace.toString() }],
-  });
+  return withReferenceScripts(
+    vault,
+    walletDepositParts({
+      script: vault.wallet.script,
+      walletUtxo,
+      datum: vaultWalletDatum(vault, state),
+      deposit: [{ unit: "lovelace", quantity: lovelace.toString() }],
+    }),
+  );
 }
 
 export type AgentPayPlan = {
@@ -683,7 +781,7 @@ export function agentPayParts(args: {
     a.unit === "lovelace" ? { unit: "lovelace", quantity: remaining.toString() } : a,
   );
 
-  const parts: PartEntry[] = [
+  const parts: PartEntry[] = withReferenceScripts(vault, [
     walletSpendParts({
       script: vault.wallet.script,
       walletUtxo,
@@ -704,7 +802,7 @@ export function agentPayParts(args: {
         // The tag: the raw bytes of this vault's wallet script hash.
         datum: { type: "inline", data: vault.wallet.hash },
       }),
-  ];
+  ]);
   return { parts, nextState, settled, txSpend };
 }
 
@@ -746,13 +844,16 @@ export function applyRevokeParts(args: {
 
 /** Owner kill switch: burn the NFT, unregister the four spenders, funds to the payer. */
 export function closeVaultParts(vault: DerivedVault, walletUtxo: UTxO): PartEntry[] {
-  return walletCloseParts({
-    script: vault.wallet.script,
-    walletTokenName: VAULT_TOKEN_NAME,
-    walletUtxo,
-    admin: { kind: "key", hash: vault.deployment.ownerKeyHash },
-    deregisterScripts: vault.spenderScripts,
-  });
+  return withReferenceScripts(
+    vault,
+    walletCloseParts({
+      script: vault.wallet.script,
+      walletTokenName: VAULT_TOKEN_NAME,
+      walletUtxo,
+      admin: { kind: "key", hash: vault.deployment.ownerKeyHash },
+      deregisterScripts: vault.spenderScripts,
+    }),
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -807,6 +908,38 @@ async function requireUtxos(provider: VaultProvider, vault: DerivedVault) {
   if (!walletUtxo) throw new Error(`Vault not found on chain at ${vault.wallet.address}`);
   if (!settingsUtxo) throw new Error(`Settings not found on chain at ${vault.settings.address}`);
   return { walletUtxo, settingsUtxo };
+}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Wait until the provider lists the vault's wallet UTxO as an output of
+ * `txHash`. Providers index transactions at different speeds: a build that
+ * reads the vault right after a submit can otherwise see the previous state
+ * (or none). Use it after every transaction that creates the vault UTxO
+ * (create, deposit, agent payment) before building the next one.
+ */
+export async function waitForVaultUtxo(
+  fetcher: IFetcher,
+  deployment: VaultDeployment,
+  txHash: string,
+  opts: { timeoutMs?: number; intervalMs?: number } = {},
+): Promise<UTxO> {
+  const vault = deriveVault(deployment);
+  const deadline = Date.now() + (opts.timeoutMs ?? 180_000);
+  const interval = opts.intervalMs ?? 2_000;
+  for (;;) {
+    try {
+      const utxo = await findWalletUtxo(fetcher, vault);
+      if (utxo?.input.txHash === txHash) return utxo;
+    } catch {
+      // not indexed yet
+    }
+    if (Date.now() >= deadline) {
+      throw new Error(`The vault UTxO of tx ${txHash} did not show up in time`);
+    }
+    await sleep(interval);
+  }
 }
 
 export type VaultState = {
@@ -1079,6 +1212,8 @@ export async function buildClose(
  * Create a whole vault: Settings launch, then the wallet mint, then the
  * initial funding. `submit` signs, submits and WAITS for confirmation of each
  * built transaction (the next one reads its outputs); it returns the tx hash.
+ * Before returning, the vault UTxO of the last transaction is confirmed to be
+ * visible through the provider (`waitForVaultUtxo`).
  */
 export async function createVault(
   input: VaultTxInput,
@@ -1088,8 +1223,51 @@ export async function createVault(
   const first = await buildCreateVaultSettings(input, args);
   await submit(first.built, "settings");
   const second = await buildCreateVaultWallet(input, { ...args, settingsSeed: first.settingsSeed });
-  await submit(second.built, "mint");
+  const mintTx = await submit(second.built, "mint");
+  await waitForVaultUtxo(input.provider, second.deployment, mintTx);
   const fund = await buildDeposit(input, second.deployment, args.fundLovelace);
-  await submit(fund, "fund");
+  const fundTx = await submit(fund, "fund");
+  await waitForVaultUtxo(input.provider, second.deployment, fundTx);
   return second.deployment;
+}
+
+/**
+ * Owner: publish the vault's five scripts as reference scripts (one
+ * transaction each, at `referenceScriptsAddress`) and return the deployment
+ * with `referenceScripts` set. Later transactions then carry hashes instead of
+ * the scripts and cost a fraction of the fee. The owner pays the min-ADA of
+ * every output and it stays locked. Existing vaults keep working: the script
+ * hashes do not change. `submit` signs, submits and waits (as in `createVault`).
+ */
+export async function publishReferenceScripts(
+  input: VaultTxInput,
+  deployment: VaultDeployment,
+  submit: (built: BuiltTx, name: ScriptName) => Promise<string>,
+): Promise<VaultDeployment> {
+  const vault = deriveVault(deployment);
+  const address = referenceScriptsAddress(deployment.networkId);
+  const refs: Partial<ReferenceScripts> = {};
+  for (const name of SCRIPT_NAMES) {
+    const built = await builderOf(input).build(publishScriptParts(vault, name), {
+      payer: input.wallet,
+    });
+    const txHash = await submit(built, name);
+    const outputs = await waitForRefOutput(input.provider, txHash, address);
+    refs[name] = { txHash, outputIndex: outputs.input.outputIndex };
+  }
+  return { ...deployment, referenceScripts: refs as ReferenceScripts };
+}
+
+async function waitForRefOutput(fetcher: IFetcher, txHash: string, address: string): Promise<UTxO> {
+  const deadline = Date.now() + 180_000;
+  for (;;) {
+    try {
+      const found = (await fetcher.fetchUTxOs(txHash)).find((u) => u.output.address === address);
+      if (found) return found;
+    } catch {
+      // not indexed yet
+    }
+    if (Date.now() >= deadline) throw new Error(`Reference script output of ${txHash} not found`);
+    await sleep(2_000);
+  }
 }

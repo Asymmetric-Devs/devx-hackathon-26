@@ -25,7 +25,10 @@ import {
   findSettingsUtxo,
   findWalletUtxo,
   periodEnd,
+  publishReferenceScripts,
+  referenceScriptsAddress,
   readVaultState,
+  waitForVaultUtxo,
   type VaultDeployment,
   type VaultPolicy,
   type VaultTxInput,
@@ -79,6 +82,7 @@ describe.skipIf(INDEXER_URL === "")("AgentVault lifecycle (Yaci devnet)", () => 
   let outsider: string;
   let treasury: string;
   let deployment: VaultDeployment;
+  let feeInline = 0n;
 
   const submit = async (who: { wallet: MeshWallet; address: string }, built: BuiltTx, watch = who.address) => {
     await built.sign();
@@ -152,6 +156,8 @@ describe.skipIf(INDEXER_URL === "")("AgentVault lifecycle (Yaci devnet)", () => 
     const agentBefore = await lovelaceAt(agent.address);
     const pay = await buildAgentPay(agent.input, deployment, shop, 10 * ADA);
     await submit(agent, pay.built, deriveVault(deployment).wallet.address);
+    feeInline = pay.built.fee;
+    console.info(`[fee] agent payment, scripts inline: ${feeInline} lovelace`);
 
     expect(await lovelaceAt(shop)).toBe(BigInt(10 * ADA));
     const after = await readVaultState(provider, deployment);
@@ -164,6 +170,38 @@ describe.skipIf(INDEXER_URL === "")("AgentVault lifecycle (Yaci devnet)", () => 
     expect(pay.settled).toBe(0n);
     // the agent spent nothing of its own
     expect(await lovelaceAt(agent.address)).toBe(agentBefore);
+  }, 300_000);
+
+  it("publishes the five scripts as reference scripts without changing the vault", async () => {
+    const before = deriveVault(deployment);
+    const ownerBefore = await lovelaceAt(owner.address);
+    deployment = await publishReferenceScripts(owner.input, deployment, (built) => submit(owner, built));
+    const after = deriveVault(deployment);
+    expect(after.wallet.hash).toBe(before.wallet.hash);
+    expect(after.spenderHashes).toEqual(before.spenderHashes);
+    expect(after.settings.hash).toBe(before.settings.hash);
+
+    const refs = deployment.referenceScripts!;
+    const locked = await lovelaceAt(referenceScriptsAddress(0));
+    expect(Object.keys(refs)).toHaveLength(5);
+    expect(locked).toBeGreaterThan(0n);
+    // the owner paid for it
+    expect(ownerBefore - (await lovelaceAt(owner.address))).toBeGreaterThanOrEqual(locked);
+    console.info(`[refs] ${locked} lovelace locked in 5 reference-script UTxOs`);
+  }, 600_000);
+
+  it("pays with reference scripts for a much lower network fee", async () => {
+    const before = await readVaultState(provider, deployment);
+    const pay = await buildAgentPay(agent.input, deployment, shop, 2 * ADA);
+    const txHash = await submit(agent, pay.built, deriveVault(deployment).wallet.address);
+    await waitForVaultUtxo(provider, deployment, txHash);
+    const feeRefs = pay.built.fee;
+    console.info(`[fee] agent payment, reference scripts: ${feeRefs} lovelace (was ${feeInline})`);
+    expect(feeRefs).toBeLessThan(feeInline);
+    // script execution costs the same either way; only the script bytes are cheaper
+    expect(feeRefs).toBeLessThan((feeInline * 7n) / 10n);
+    const after = await readVaultState(provider, deployment);
+    expect(before.balance - after.balance).toBe(pay.txSpend);
   }, 300_000);
 
   it("rejects a payment to a recipient that is not allowed", async () => {
