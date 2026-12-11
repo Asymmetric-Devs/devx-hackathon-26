@@ -9,7 +9,12 @@
     "skipLibCheck": true,
     "noEmit": true,
     "isolatedModules": true,
+    "paths": {
+      "@agentvault/off-chain": ["../off-chain/src/index.ts"],
+      "@contracts-library/meshjs": ["./node_modules/@contracts-library/meshjs"],
+      "@meshsdk/core": ["./node_modules/@meshsdk/core"]
+    },
     "types": ["vite/client"]
   },
-  "include": ["src", "vite.config.ts"]
+  "include": ["src", "../off-chain/src/blueprint.ts", "../off-chain/src/blueprint.generated.ts", "../off-chain/src/vault.ts", "../off-chain/src/index.ts", "vite.config.ts"]
 }

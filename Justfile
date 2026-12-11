@@ -28,19 +28,28 @@ test-off-chain:
     @echo '{{BOLD + CYAN}}▶ off-chain · testing · MeshJS{{NORMAL}}'
     @just -f off-chain/Justfile test
 
+# --- Frontend (Vite + React) ---
+build-frontend:
+    @echo '{{BOLD + CYAN}}▶ frontend · building · Vite{{NORMAL}}'
+    @just -f frontend/Justfile build
+
+test-frontend:
+    @echo '{{BOLD + CYAN}}▶ frontend · testing · Vitest{{NORMAL}}'
+    @just -f frontend/Justfile test
+
 # --- Devnet (Yaci DevKit) ---
 test-integration:
     @echo '{{BOLD + CYAN}}▶ devnet · integration test · Yaci DevKit{{NORMAL}}'
     @just -f devnet/Justfile test
 
 # --- Aggregate tasks ---
-build: build-on-chain build-off-chain
+build: build-on-chain build-off-chain build-frontend
     @echo '{{BOLD + GREEN}}✓ Build complete{{NORMAL}}'
 
 # Build the blueprint first (consumers read ../blueprint/plutus.json), then run
 # each component's tests in role order. A fullstack `protocol` component is the
 # blueprint producer, so it builds and tests first.
-test: build-on-chain test-on-chain test-off-chain test-integration
+test: build-on-chain test-on-chain test-off-chain test-frontend test-integration
     @echo '{{BOLD + BLACK + BG_GREEN}}  ✓  All tests passed  {{NORMAL}}'
 
 clean:
@@ -50,6 +59,6 @@ clean:
     rm -f blueprint/plutus.json
     @echo '{{BOLD + GREEN}}✓ Clean complete{{NORMAL}}'
 
-# --- Frontend (Vite dev server; not part of build/test aggregates yet) ---
+# --- Frontend dev server (not aggregated) ---
 frontend:
     @just -f frontend/Justfile dev

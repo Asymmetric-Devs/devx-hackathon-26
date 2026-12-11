@@ -1,3 +1,5 @@
+import type { VaultDeployment } from "@agentvault/off-chain";
+
 export type Period = "day" | "week";
 
 export interface PolicyForm {
@@ -16,14 +18,16 @@ export interface Policy {
   initialDepositLovelace: bigint;
 }
 
-/** Placeholder: replaced by the off-chain `VaultDeployment` type in ticket 04. */
-export interface VaultDeployment {
+/** A vault this browser knows about: the off-chain deployment plus UI bookkeeping. */
+export interface StoredVault {
   id: string;
   createdAt: string;
   network: "preprod";
   vaultAddress: string;
+  /** Policy id of the vault NFT. */
   policyId: string;
   ownerAddress: string;
-  agentAddress: string;
-  policy: { budgetLovelace: string; period: Period; recipients: string[]; maxNetworkFeeLovelace: string };
+  deployment: VaultDeployment;
+  /** Tx hashes of the creation steps, in order. */
+  createTxs: string[];
 }

@@ -4,12 +4,18 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "predev": "npm run bundle-blueprint",
     "dev": "vite",
+    "bundle-blueprint": "node ../off-chain/scripts/bundle-blueprint.mjs",
+    "prebuild": "npm run bundle-blueprint",
     "build": "tsc --noEmit && vite build",
+    "pretypecheck": "npm run bundle-blueprint",
     "typecheck": "tsc --noEmit",
+    "pretest": "npm run bundle-blueprint",
     "test": "vitest run"
   },
   "dependencies": {
+    "@contracts-library/meshjs": "0.2.0",
     "@meshsdk/core": "2.0.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"

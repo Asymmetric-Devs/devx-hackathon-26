@@ -1,16 +1,85 @@
-import type { VaultDeployment } from "../types";
+import { useEffect, useState } from "react";
+import type { VaultState } from "@agentvault/off-chain";
+import type { StoredVault } from "../types";
+import { explorerTx, formatCountdown, secondsUntil } from "../logic";
 
 export interface OwnerControlsProps {
-  deployment: VaultDeployment | null;
-  onRevokeAgent?: () => Promise<string>;
-  onCloseVault?: () => Promise<string>;
+  vault: StoredVault | null;
+  state: VaultState | null;
+  disabled?: boolean;
+  onPropose: () => Promise<{ txHash: string; applyAfter: number }>;
+  onApply: () => Promise<string>;
+  onClose: () => Promise<string>;
+  onDone: () => void;
 }
 
-export function OwnerControls({ deployment }: OwnerControlsProps) {
+export function OwnerControls({ vault, state, disabled, onPropose, onApply, onClose, onDone }: OwnerControlsProps) {
+  const [applyAfter, setApplyAfter] = useState<number | null>(null);
+  const [now, setNow] = useState(Date.now());
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ error: boolean; text: string; txHash?: string } | null>(null);
+
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  const run = async (fn: () => Promise<{ txHash: string; text: string }>) => {
+    setBusy(true); setMsg(null);
+    try {
+      const r = await fn();
+      setMsg({ error: false, text: r.text, txHash: r.txHash });
+      onDone();
+    } catch (e) {
+      setMsg({ error: true, text: e instanceof Error ? e.message : String(e) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const left = applyAfter === null ? 0 : secondsUntil(applyAfter, now);
+  const pending = !!state?.pending;
+  const revoked = state ? !state.agentActive : false;
+
   return (
     <section className="card">
       <h2>Owner controls</h2>
-      {!deployment ? <p>No vault selected.</p> : <p>Revoke agent and close vault will appear here.</p>}
+      {!vault ? <p>No vault selected.</p> : (
+        <>
+          <div>
+            <h3>Revoke agent</h3>
+            <p>Two transactions: propose, then apply once the delay has passed.</p>
+            <div className="row">
+              <button disabled={disabled || busy || revoked || pending}
+                onClick={() => run(async () => {
+                  const r = await onPropose();
+                  setApplyAfter(r.applyAfter);
+                  return { txHash: r.txHash, text: "Revocation proposed." };
+                })}>1. Propose revocation</button>
+              <button disabled={disabled || busy || revoked || !pending || left > 0}
+                onClick={() => run(async () => ({ txHash: await onApply(), text: "Agent revoked." }))}>
+                2. Apply revocation{pending && left > 0 ? ` (${formatCountdown(left)})` : ""}
+              </button>
+            </div>
+            {revoked && <p>The agent has been revoked.</p>}
+          </div>
+          <div>
+            <h3>Close vault</h3>
+            <p>Kill switch: burns the vault NFT and returns all funds to the owner.</p>
+            <button disabled={disabled || busy}
+              onClick={() => { if (confirm("Close the vault and withdraw everything?")) void run(async () => ({ txHash: await onClose(), text: "Vault closed." })); }}>
+              Close vault
+            </button>
+          </div>
+          {busy && <p>Sign in your wallet, then waiting for confirmation...</p>}
+          {msg && (
+            <p className={msg.error ? "error" : "ok"}>
+              {msg.text}{" "}
+              {msg.txHash && <a href={explorerTx(msg.txHash)} target="_blank" rel="noreferrer">{msg.txHash.slice(0, 16)}...</a>}
+            </p>
+          )}
+        </>
+      )}
     </section>
   );
 }

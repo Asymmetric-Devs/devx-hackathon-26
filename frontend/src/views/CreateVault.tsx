@@ -1,12 +1,19 @@
 import { useState } from "react";
-import type { Policy, PolicyForm, VaultDeployment } from "../types";
+import type { Policy, PolicyForm, StoredVault } from "../types";
 import { validatePolicyForm } from "../validation";
+import { explorerTx } from "../logic";
+import type { CreateStep } from "../vaultService";
 
 export interface CreateVaultProps {
-  /** Ticket 04 wires this to the off-chain create-vault builder. */
-  onCreate?: (policy: Policy) => Promise<VaultDeployment>;
+  onCreate?: (policy: Policy, onStep: (step: CreateStep, phase: "signing" | "done", txHash?: string) => void) => Promise<StoredVault>;
   disabled?: boolean;
 }
+
+const STEPS: { id: CreateStep; label: string }[] = [
+  { id: "settings", label: "1. Launch settings" },
+  { id: "mint", label: "2. Mint vault NFT and fund the agent" },
+  { id: "fund", label: "3. Deposit into the vault" },
+];
 
 export function CreateVault({ onCreate, disabled }: CreateVaultProps) {
   const [form, setForm] = useState<PolicyForm>({
@@ -15,6 +22,9 @@ export function CreateVault({ onCreate, disabled }: CreateVaultProps) {
   const [recipient, setRecipient] = useState("");
   const [errors, setErrors] = useState<Partial<Record<keyof PolicyForm, string>>>({});
   const [status, setStatus] = useState<string | null>(null);
+  const [steps, setSteps] = useState<Partial<Record<CreateStep, { phase: "signing" | "done"; txHash?: string }>>>({});
+  const [created, setCreated] = useState<StoredVault | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const set = <K extends keyof PolicyForm>(k: K, v: PolicyForm[K]) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -24,11 +34,14 @@ export function CreateVault({ onCreate, disabled }: CreateVaultProps) {
     if (!r.ok) return setErrors(r.errors);
     setErrors({});
     if (!onCreate) return setStatus("Vault creation is not wired yet.");
+    setBusy(true); setSteps({}); setCreated(null); setStatus(null);
     try {
-      const d = await onCreate(r.policy);
-      setStatus(`Created vault ${d.vaultAddress}`);
+      const d = await onCreate(r.policy, (step, phase, txHash) => setSteps((p) => ({ ...p, [step]: { phase, txHash } })));
+      setCreated(d);
     } catch (err) {
       setStatus(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -60,8 +73,30 @@ export function CreateVault({ onCreate, disabled }: CreateVaultProps) {
         ))}
       </ul>
       {errors.recipients && <p className="error">{errors.recipients}</p>}
-      <button type="submit" disabled={disabled}>Create vault</button>
-      {status && <p>{status}</p>}
+      <button type="submit" disabled={disabled || busy}>{busy ? "Creating..." : "Create vault"}</button>
+      {Object.keys(steps).length > 0 && (
+        <ol className="steps">
+          {STEPS.map((st) => {
+            const s = steps[st.id];
+            return (
+              <li key={st.id}>
+                {st.label}{" "}
+                {s?.phase === "signing" && <em>sign in your wallet, then waiting for confirmation...</em>}
+                {s?.phase === "done" && s.txHash && <a href={explorerTx(s.txHash)} target="_blank" rel="noreferrer">{s.txHash.slice(0, 16)}...</a>}
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      {status && <p className="error">{status}</p>}
+      {created && (
+        <div>
+          <p>Vault created.</p>
+          <p>Address <code>{created.vaultAddress}</code></p>
+          <p>Policy id <code>{created.policyId}</code></p>
+          <p>Agent <code>{created.deployment.agentAddress}</code></p>
+        </div>
+      )}
     </form>
   );
 }

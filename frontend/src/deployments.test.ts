@@ -1,11 +1,11 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { listDeployments, addDeployment, removeDeployment, exportDeployments } from "./deployments";
-import type { VaultDeployment } from "./types";
+import { listDeployments, addDeployment, removeDeployment, exportDeployments, saveAgentMnemonic, loadAgentMnemonic } from "./deployments";
+import type { StoredVault } from "./types";
 
-const dep = (id: string): VaultDeployment => ({
+const dep = (id: string): StoredVault => ({
   id, createdAt: "2026-01-01T00:00:00Z", network: "preprod",
-  vaultAddress: "addr_test1v" + id, policyId: "pol" + id, ownerAddress: "o", agentAddress: "a",
-  policy: { budgetLovelace: "1000000", period: "day", recipients: [], maxNetworkFeeLovelace: "1" },
+  vaultAddress: "addr_test1v" + id, policyId: "pol" + id, ownerAddress: "o", createTxs: [],
+  deployment: {} as StoredVault["deployment"],
 });
 
 beforeEach(() => localStorage.clear());
@@ -32,5 +32,13 @@ describe("deployments store", () => {
   it("tolerates corrupt storage", () => {
     localStorage.setItem("agentvault.deployments", "{nope");
     expect(listDeployments()).toEqual([]);
+  });
+
+  it("keeps agent keys out of the export and round-trips them", () => {
+    saveAgentMnemonic("addr_a", ["w1", "w2"]);
+    addDeployment(dep("1"));
+    expect(loadAgentMnemonic("addr_a")).toEqual(["w1", "w2"]);
+    expect(loadAgentMnemonic("other")).toBeNull();
+    expect(exportDeployments()).not.toContain("w1");
   });
 });
