@@ -31,3 +31,6 @@ plutus.json
 logs/
 yaci-cli.history
 .yaci-devnet.log
+
+# Local CLI state (the published record lives in deployments/)
+off-chain/vault.json
