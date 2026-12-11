@@ -42,10 +42,10 @@ export function OwnerControls({ vault, state, disabled, onPropose, onApply, onCl
   const revoked = state ? !state.agentActive : false;
 
   return (
-    <section>
-      {!vault ? <p className="muted">No vault yet.</p> : (
+    <section className="stack">
+      {!vault ? <p className="empty-note">No vault yet. Create one first.</p> : (
         <>
-          <div className="subcard">
+          <div className="panel-block">
             <h3>Revoke agent</h3>
             <p>Two transactions: propose, then apply once the delay has passed.</p>
             <div className="row wrap">
@@ -60,12 +60,12 @@ export function OwnerControls({ vault, state, disabled, onPropose, onApply, onCl
                 2. Apply revocation{pending && left > 0 ? ` (${formatCountdown(left)})` : ""}
               </button>
             </div>
-            {revoked && <p>The agent has been revoked.</p>}
+            {revoked && <p className="muted">The agent has been revoked.</p>}
           </div>
-          <div className="subcard">
+          <div className="panel-block">
             <h3>Close vault</h3>
             <p>Kill switch: burns the vault NFT and returns all funds to the owner.</p>
-            <button disabled={disabled || busy}
+            <button className="danger" disabled={disabled || busy}
               onClick={() => { if (confirm("Close the vault and withdraw everything?")) void run(async () => ({ txHash: await onClose(), text: "Vault closed." })); }}>
               Close vault
             </button>
@@ -74,7 +74,7 @@ export function OwnerControls({ vault, state, disabled, onPropose, onApply, onCl
           {msg && (
             <p className={msg.error ? "notice error" : "notice ok"}>
               {msg.text}{" "}
-              {msg.txHash && <a href={explorerTx(msg.txHash)} target="_blank" rel="noreferrer">{msg.txHash.slice(0, 16)}...</a>}
+              {msg.txHash && <a className="mono" href={explorerTx(msg.txHash)} target="_blank" rel="noreferrer">{msg.txHash.slice(0, 16)}…</a>}
             </p>
           )}
         </>

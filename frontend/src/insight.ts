@@ -58,8 +58,7 @@ export const labelAddress = (a: string, labels: Record<string, string>): string 
 
 export function policyChips(p: VaultPolicy): string[] {
   const n = p.allowedRecipients.length;
-  const days = p.intervalMs / 86_400_000;
-  const period = days === 1 ? "day" : days === 7 ? "week" : `${days} days`;
+  const period = periodName(p.intervalMs);
   return [
     `Max ${ada(p.budgetLovelace)} ADA per ${period}`,
     `Only pays ${n} approved address${n === 1 ? "" : "es"}`,
@@ -111,4 +110,38 @@ export function describeTx(tx: TxLike, ctx: TxContext): TxSummary {
     return { kind: "payment", title: `Settled ${ada(fee)} ADA protocol fee`, lovelace: 0n, feeLovelace: fee };
   }
   return { kind: "vault", title: "Vault created or funded", lovelace: 0n, feeLovelace: 0n };
+}
+
+export function periodName(intervalMs: number): string {
+  const days = intervalMs / 86_400_000;
+  return days === 1 ? "day" : days === 7 ? "week" : `${days} days`;
+}
+
+/** One mono line of the live rules, e.g. "50 ADA/day · 1 recipient · fee cap 2 ADA · 0.25% protocol fee". */
+export function rulesLine(p: VaultPolicy): string {
+  const n = p.allowedRecipients.length;
+  return [
+    `${ada(p.budgetLovelace)} ADA/${periodName(p.intervalMs)}`,
+    `${n} recipient${n === 1 ? "" : "s"}`,
+    `fee cap ${ada(p.maxNetworkFee)} ADA`,
+    `${p.feeBps / 100}% protocol fee`,
+  ].join(" · ");
+}
+
+/** Label/value pairs for the rule list. */
+export function ruleRows(p: VaultPolicy): { label: string; value: string }[] {
+  const n = p.allowedRecipients.length;
+  return [
+    { label: "Budget", value: `${ada(p.budgetLovelace)} ADA per ${periodName(p.intervalMs)}` },
+    { label: "Recipients", value: `${n} approved address${n === 1 ? "" : "es"}` },
+    { label: "Network fee cap", value: `${ada(p.maxNetworkFee)} ADA` },
+    { label: "Protocol fee", value: `${p.feeBps / 100}%` },
+  ];
+}
+
+/** Plain-language preview of what a vault form will create. */
+export function policySummary(f: { budgetAda: string; period: string; recipients: string[]; maxNetworkFeeAda: string; initialDepositAda: string }): string {
+  const n = f.recipients.length;
+  const to = n === 0 ? "to no address yet" : `only to ${n} address${n === 1 ? "" : "es"}`;
+  return `Your agent can spend up to ${f.budgetAda || "0"} ADA per ${f.period}, ${to}, paying at most ${f.maxNetworkFeeAda || "0"} ADA in network fees per payment. You deposit ${f.initialDepositAda || "0"} ADA and can close the vault to take it back at any time.`;
 }

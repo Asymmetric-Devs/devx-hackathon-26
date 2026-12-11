@@ -4,7 +4,13 @@ import { config } from "./config";
 import { buildProvider } from "./provider";
 import { installedWallets, useWallet } from "./wallet";
 import { exportDeployments, listDeployments, removeDeployment } from "./deployments";
-import { LiveDemo } from "./views/LiveDemo";
+import { MissingProvider, demoVaultAddress, useDemoVault } from "./views/LiveDemo";
+import { VaultOverview, activityRows } from "./views/VaultOverview";
+import { Ledger } from "./components/Ledger";
+import { Flow } from "./components/Flow";
+import { Logo } from "./components/Logo";
+import { demoDeployment } from "./demo";
+import { rulesLine, shortAddress } from "./insight";
 import { CreateVault } from "./views/CreateVault";
 import { Dashboard } from "./views/Dashboard";
 import { AgentSimulator } from "./views/AgentSimulator";
@@ -16,18 +22,15 @@ import {
 
 const POLL_MS = 20_000;
 
-const TABS = ["Create vault", "Dashboard", "Agent simulator", "Owner controls"] as const;
-
-const STEPS = [
-  { n: "1", title: "Owner sets the rules", text: "Budget, approved recipients and a fee cap, locked into a vault." },
-  { n: "2", title: "Agent pays on its own", text: "Your AI agent signs payments with no human in the loop." },
-  { n: "3", title: "Cardano enforces every rule", text: "Scripts on-chain reject anything outside the rules." },
-];
+const TABS = ["Create vault", "Vault", "Simulator", "Controls"] as const;
+type Tab = (typeof TABS)[number];
+const SPEC_URL = "https://github.com/Asymmetric-Devs/devx-hackathon-26/blob/main/spec/agentvault.md";
+const REPO_URL = "https://github.com/Asymmetric-Devs/devx-hackathon-26";
 
 export function App() {
   const provider = useMemo(() => buildProvider(), []);
   const { connected, error, connect, disconnect } = useWallet();
-  const [tab, setTab] = useState<(typeof TABS)[number]>("Create vault");
+  const [tab, setTab] = useState<Tab>("Create vault");
   const [deployments, setDeployments] = useState(listDeployments);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = deployments.find((d) => d.id === selectedId) ?? deployments[0] ?? null;
@@ -65,6 +68,8 @@ export function App() {
     return () => { clearInterval(t); clearInterval(c); };
   }, [reload]);
 
+  const demo = useDemoVault(prov);
+
   const ownerReady = !!connected && connected.networkOk && !!prov;
   const wallets = installedWallets();
   const exportJson = () => {
@@ -76,117 +81,157 @@ export function App() {
 
   return (
     <>
-      <header className="topbar">
+      <header className="topbar on-dark">
         <div className="container bar">
-          <a className="brand" href="#top"><span className="logo" aria-hidden="true" />AgentVault</a>
-          <nav className="links">
-            <a href="#demo">Live demo</a>
-            <a href="#owner">Create your vault</a>
+          <a className="brand" href="#top" aria-label="agentvault home"><Logo /></a>
+          <nav className="links" aria-label="Primary">
+            <a href="#top">Overview</a>
+            <a href="#console" onClick={() => setTab("Simulator")}>Simulator</a>
+            <a href={SPEC_URL} target="_blank" rel="noreferrer">Docs</a>
           </nav>
-          {connected ? (
-            <div className="row">
-              <span className="chip ok">{connected.adaBalance} ADA</span>
-              <code title={connected.address}>{connected.address.slice(0, 14)}...</code>
-              <button className="ghost" onClick={disconnect}>Disconnect</button>
-            </div>
-          ) : (
-            <div className="row">
-              {wallets.map((w) => <button key={w.id} onClick={() => connect(w.id)}>Connect {w.name}</button>)}
-            </div>
-          )}
+          <div className="bar-right">
+            <span className="net mono"><span className="net-dot" />PREPROD</span>
+            {connected ? (
+              <button className="wallet" onClick={disconnect} title={`${connected.address}\nClick to disconnect`}>
+                <span className="mono">{connected.adaBalance} ADA</span>
+                <span className="mono dim">{shortAddress(connected.address)}</span>
+              </button>
+            ) : wallets.length > 0 ? (
+              <button className="wallet-cta" onClick={() => connect(wallets[0].id)}>Connect wallet</button>
+            ) : (
+              <a className="wallet-cta" href="#console">Connect wallet</a>
+            )}
+          </div>
         </div>
       </header>
 
       <main id="top">
-        <section className="hero container">
-          <span className="eyebrow">Programmable spending limits on Cardano</span>
-          <h1>Give your AI agent a wallet it can&apos;t drain.</h1>
-          <p className="lead">AgentVault holds your funds under rules enforced by the blockchain itself, so an agent can pay for things without ever being trusted with everything.</p>
-          <div className="row wrap">
-            <a className="btn primary" href="#demo">See the live vault</a>
-            <a className="btn" href="#owner">Create your own</a>
+        <section className="hero on-dark">
+          <div className="container hero-grid">
+            <div className="hero-copy">
+              <h1>Spending limits for AI agents, enforced by Cardano.</h1>
+              <p className="sub">Give an agent a vault, not your wallet. It can pay approved recipients up to a budget, and the chain refuses everything else.</p>
+              <p className="rules-line mono">{rulesLine(demoDeployment.policy)}</p>
+              <div className="hero-actions">
+                <a className="btn primary" href="#console">Create a vault</a>
+                <a className="btn-text" href="#ledger">See live activity</a>
+              </div>
+            </div>
+            <div className="hero-card">
+              {config.network !== "preprod" && <p className="notice error">VITE_NETWORK must be preprod.</p>}
+              {prov ? (
+                <VaultOverview deployment={demoDeployment} vaultAddress={demoVaultAddress} state={demo.state}
+                  error={demo.error} loading={demo.loading} now={demo.now} onRefresh={() => void demo.reload()} title="Live demo vault" />
+              ) : <MissingProvider message={provider.ok ? undefined : provider.error} />}
+              <p className="card-foot">Read from Preprod. No wallet needed.</p>
+            </div>
           </div>
-          <ol className="how">
-            {STEPS.map((s) => (
-              <li key={s.n}><span className="num">{s.n}</span><div><strong>{s.title}</strong><p>{s.text}</p></div></li>
-            ))}
-          </ol>
         </section>
 
-        <div className="container">
-          {config.network !== "preprod" && <p className="notice error">VITE_NETWORK must be preprod.</p>}
-          <LiveDemo provider={prov} providerError={provider.ok ? undefined : provider.error} />
+        <section className="section paper" id="how">
+          <div className="container">
+            <h2>How a payment is checked</h2>
+            <p className="section-sub">Every payment from the agent runs through four spending rules before the chain accepts it.</p>
+            <Flow deployment={demoDeployment} state={demo.state} />
+          </div>
+        </section>
 
-          <section className="section" id="owner">
-            <div className="section-head">
+        <section className="section paper tight" id="ledger">
+          <div className="container">
+            <div className="section-row">
               <div>
-                <span className="eyebrow">Owner area</span>
-                <h2>Create and manage your own vault</h2>
-                <p className="muted">Requires a Cardano wallet on the Preprod test network.</p>
+                <h2>Activity</h2>
+                <p className="section-sub">Latest transactions on the demo vault. Supplier and Treasury are known addresses.</p>
               </div>
+              <a className="btn-text" href={`https://preprod.cardanoscan.io/address/${demoVaultAddress}`} target="_blank" rel="noreferrer">Open on Cardanoscan</a>
             </div>
-            {!connected && wallets.length === 0 && (
-              <div className="card callout">
-                <h3>You need a wallet to create a vault</h3>
-                <p className="muted">To create your own vault, install Lace or Eternl and switch it to Preprod, then reload this page.</p>
-                <div className="row wrap">
-                  <a className="btn" href="https://www.lace.io" target="_blank" rel="noreferrer">Get Lace</a>
-                  <a className="btn" href="https://eternl.io" target="_blank" rel="noreferrer">Get Eternl</a>
-                </div>
-              </div>
-            )}
-            {!connected && wallets.length > 0 && (
-              <div className="card callout">
-                <h3>Connect your wallet</h3>
-                <p className="muted">Pick a wallet below, set it to Preprod, and the form unlocks.</p>
-                <div className="row wrap">{wallets.map((w) => <button key={w.id} className="primary" onClick={() => connect(w.id)}>Connect {w.name}</button>)}</div>
-              </div>
-            )}
-            {connected && !connected.networkOk && <p className="notice error">Your wallet is not on Preprod. Switch network in the wallet and reconnect.</p>}
-            {error && <p className="notice error">{error}</p>}
+            {prov ? <Ledger rows={activityRows(demo.activity)} empty="No transactions on this vault yet." /> : <div className="ledger empty">Activity appears here once a chain data source is configured.</div>}
+          </div>
+        </section>
 
-            <div className="card">
-              <div className="tabs" role="tablist">
-                {TABS.map((t) => <button key={t} role="tab" aria-selected={t === tab} className={t === tab ? "tab active" : "tab"} onClick={() => setTab(t)}>{t}</button>)}
-              </div>
-              {deployments.length > 0 && (
-                <div className="row wrap vaultbar">
-                  <span className="muted small">Your vault</span>
-                  <select value={selected?.id} onChange={(e) => setSelectedId(e.target.value)}>
-                    {deployments.map((d) => <option key={d.id} value={d.id}>{d.vaultAddress.slice(0, 24)}...</option>)}
-                  </select>
-                  <button className="ghost" onClick={exportJson}>Export JSON</button>
-                  {selected && <button className="ghost" onClick={() => { removeDeployment(selected.id); refresh(); }}>Forget</button>}
+        <section className="section paper console-section" id="console">
+          <div className="container">
+            <h2>Owner console</h2>
+            <p className="section-sub">Create and manage your own vault. Needs a Cardano wallet on Preprod.</p>
+            <div className="console">
+              <nav className="console-nav" aria-label="Owner console" role="tablist">
+                {TABS.map((t) => (
+                  <button key={t} role="tab" aria-selected={t === tab} className={t === tab ? "navitem active" : "navitem"} onClick={() => setTab(t)}>{t}</button>
+                ))}
+              </nav>
+              <div className="console-body">
+                {!connected && wallets.length === 0 && (
+                  <div className="gate">
+                    <strong>A Preprod wallet is required to create a vault.</strong>
+                    <p>Install a CIP-30 wallet, switch it to the Preprod network, then reload this page. The live demo above needs nothing.</p>
+                    <div className="row wrap">
+                      <a className="btn" href="https://www.lace.io" target="_blank" rel="noreferrer">Install Lace</a>
+                      <a className="btn" href="https://eternl.io" target="_blank" rel="noreferrer">Install Eternl</a>
+                    </div>
+                  </div>
+                )}
+                {!connected && wallets.length > 0 && (
+                  <div className="gate">
+                    <strong>Connect a wallet to unlock the forms.</strong>
+                    <p>Set it to Preprod first. The live demo above needs no wallet.</p>
+                    <div className="row wrap">{wallets.map((w) => <button key={w.id} className="primary" onClick={() => connect(w.id)}>Connect {w.name}</button>)}</div>
+                  </div>
+                )}
+                {connected && !connected.networkOk && <p className="notice error">Your wallet is not on Preprod. Switch network in the wallet and reconnect.</p>}
+                {error && <p className="notice error">{error}</p>}
+
+                <div className="console-head">
+                  <h3>{tab}</h3>
+                  {deployments.length > 0 && (
+                    <div className="row wrap vaultbar">
+                      <select aria-label="Your vault" className="mono" value={selected?.id} onChange={(e) => setSelectedId(e.target.value)}>
+                        {deployments.map((d) => <option key={d.id} value={d.id}>{shortAddress(d.vaultAddress)}</option>)}
+                      </select>
+                      <button className="ghost small" onClick={exportJson}>Export JSON</button>
+                      {selected && <button className="ghost small" onClick={() => { removeDeployment(selected.id); refresh(); }}>Forget</button>}
+                    </div>
+                  )}
                 </div>
-              )}
-              {tab === "Create vault" && (
-                <CreateVault disabled={!ownerReady}
-                  onCreate={async (policy, onStep) => {
-                    const v = await createVaultFlow({ provider: prov!, wallet: connected!.wallet, ownerAddress: connected!.address, policy, onStep });
-                    refresh(); setSelectedId(v.id);
-                    return v;
-                  }} />
-              )}
-              {tab === "Dashboard" && <Dashboard vault={selected} state={state} activity={activity} error={stateError} loading={loading} now={now} onRefresh={reload} />}
-              {tab === "Agent simulator" && (
-                <AgentSimulator vault={selected} disabled={!prov}
-                  onPay={async (kind) => {
-                    const r = await agentPayment({ provider: prov!, stored: selected!, kind });
-                    void reload();
-                    return r;
-                  }} />
-              )}
-              {tab === "Owner controls" && (
-                <OwnerControls vault={selected} state={state} disabled={!ownerReady} onDone={() => void reload()}
-                  onPropose={() => proposeRevoke(prov!, connected!.wallet, selected!.deployment)}
-                  onApply={() => applyRevoke(prov!, connected!.wallet, selected!.deployment)}
-                  onClose={() => closeVault(prov!, connected!.wallet, selected!.deployment)} />
-              )}
+                {tab === "Create vault" && (
+                  <CreateVault disabled={!ownerReady}
+                    onCreate={async (policy, onStep) => {
+                      const v = await createVaultFlow({ provider: prov!, wallet: connected!.wallet, ownerAddress: connected!.address, policy, onStep });
+                      refresh(); setSelectedId(v.id);
+                      return v;
+                    }} />
+                )}
+                {tab === "Vault" && <Dashboard vault={selected} state={state} activity={activity} error={stateError} loading={loading} now={now} onRefresh={reload} />}
+                {tab === "Simulator" && (
+                  <AgentSimulator vault={selected} disabled={!prov}
+                    onPay={async (kind) => {
+                      const r = await agentPayment({ provider: prov!, stored: selected!, kind });
+                      void reload();
+                      return r;
+                    }} />
+                )}
+                {tab === "Controls" && (
+                  <OwnerControls vault={selected} state={state} disabled={!ownerReady} onDone={() => void reload()}
+                    onPropose={() => proposeRevoke(prov!, connected!.wallet, selected!.deployment)}
+                    onApply={() => applyRevoke(prov!, connected!.wallet, selected!.deployment)}
+                    onClose={() => closeVault(prov!, connected!.wallet, selected!.deployment)} />
+                )}
+              </div>
             </div>
-          </section>
-        </div>
+          </div>
+        </section>
       </main>
-      <footer className="foot container">AgentVault runs on Cardano Preprod, a test network. No real funds.</footer>
+
+      <footer className="foot on-dark">
+        <div className="container foot-grid">
+          <div className="foot-brand"><Logo size={20} /><span>Built on Cardano · contracts-library</span></div>
+          <nav className="foot-links" aria-label="Footer">
+            <a href={REPO_URL} target="_blank" rel="noreferrer">GitHub</a>
+            <a href={SPEC_URL} target="_blank" rel="noreferrer">Spec</a>
+            <a href={`https://preprod.cardanoscan.io/address/${demoVaultAddress}`} target="_blank" rel="noreferrer">Cardanoscan vault</a>
+          </nav>
+          <p className="foot-note">Preprod test network. No real funds.</p>
+        </div>
+      </footer>
     </>
   );
 }

@@ -1,0 +1,42 @@
+/* AgentVault brand tokens. The only place colors, type and spacing are defined. */
+:root {
+  --ink: #0B0D10;
+  --ink-2: #1A1E24;
+  --paper: #F7F6F2;
+  --surface: #FFFFFF;
+  --line: #E4E2DC;
+  --muted: #6B6F76;
+  --accent: #C8F54A;
+  --accepted: #12A150;
+  --blocked: #E5484D;
+  --warning: #F5A524;
+
+  --line-dark: #2A2F37;
+  --muted-dark: #9AA0A8;
+  --accent-ink: #4C6A00; /* lime text on light backgrounds */
+
+  --radius-control: 6px;
+  --radius-panel: 10px;
+
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px;
+
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-body: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+
+  /* Context colors: panels read these, so the same component works on light and dark. */
+  --c-fg: var(--ink);
+  --c-muted: var(--muted);
+  --c-line: var(--line);
+  --c-track: #ECEAE4;
+  --c-panel: var(--surface);
+  --c-meter: var(--ink);
+}
+.on-dark {
+  --c-fg: var(--paper);
+  --c-muted: var(--muted-dark);
+  --c-line: var(--line-dark);
+  --c-track: #2A2F37;
+  --c-panel: var(--ink-2);
+  --c-meter: var(--accent);
+}

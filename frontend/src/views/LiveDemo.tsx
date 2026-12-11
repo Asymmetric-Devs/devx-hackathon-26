@@ -2,12 +2,12 @@ import { useCallback, useEffect, useState } from "react";
 import { deriveVault, readVaultState, type VaultState } from "@agentvault/off-chain";
 import { demoDeployment } from "../demo";
 import { vaultActivity, type ActivityItem, type Provider } from "../vaultService";
-import { VaultOverview } from "./VaultOverview";
 
 const POLL_MS = 20_000;
-const vaultAddress = deriveVault(demoDeployment).wallet.address;
+export const demoVaultAddress = deriveVault(demoDeployment).wallet.address;
 
-export function LiveDemo({ provider, providerError }: { provider: Provider | null; providerError?: string }) {
+/** Live read of the bundled Preprod demo vault. Needs a provider, never a wallet. */
+export function useDemoVault(provider: Provider | null) {
   const [state, setState] = useState<VaultState | null>(null);
   const [activity, setActivity] = useState<ActivityItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -35,31 +35,19 @@ export function LiveDemo({ provider, providerError }: { provider: Provider | nul
     return () => { clearInterval(t); clearInterval(c); };
   }, [reload]);
 
+  return { state, activity, error, loading, now, reload };
+}
+
+export function MissingProvider({ message }: { message?: string }) {
   return (
-    <section className="section" id="demo">
-      <div className="section-head">
-        <div>
-          <span className="eyebrow">Live on Cardano Preprod</span>
-          <h2>The demo vault, right now</h2>
-          <p className="muted">Read straight from the chain. No wallet needed.</p>
-        </div>
-      </div>
-      <div className="card">
-        {provider ? (
-          <VaultOverview deployment={demoDeployment} vaultAddress={vaultAddress} state={state} activity={activity}
-            error={error} loading={loading} now={now} onRefresh={() => void reload()} />
-        ) : (
-          <div className="setup">
-            <h3>Connect a data source to see the live vault</h3>
-            <p className="muted">{providerError ?? "No provider configured."}</p>
-            <ol>
-              <li>Create a free Preprod project key at blockfrost.io.</li>
-              <li>Put it in <code>frontend/.env</code> as <code>VITE_BLOCKFROST_PROJECT_ID=...</code></li>
-              <li>Restart the dev server.</li>
-            </ol>
-          </div>
-        )}
-      </div>
-    </section>
+    <div className="vcard setup">
+      <div className="vcard-title">Live vault unavailable</div>
+      <p>{message ?? "No chain data source is configured."}</p>
+      <ol>
+        <li>Create a free Preprod project key at blockfrost.io.</li>
+        <li>Put it in <code>frontend/.env</code> as <code>VITE_BLOCKFROST_PROJECT_ID=...</code></li>
+        <li>Restart the dev server.</li>
+      </ol>
+    </div>
   );
 }

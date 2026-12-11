@@ -16,6 +16,8 @@
   },
   "dependencies": {
     "@contracts-library/meshjs": "0.2.0",
+    "@fontsource/jetbrains-mono": "5.3.1",
+    "@fontsource/space-grotesk": "5.3.1",
     "@meshsdk/core": "2.0.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
