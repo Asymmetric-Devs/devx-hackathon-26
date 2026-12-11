@@ -1,28 +1,28 @@
 import type { VaultDeployment, VaultState } from "@agentvault/off-chain";
-import { ada, adaShort } from "../logic";
-import { periodName } from "../insight";
+import { addrCount, fmtAda, fmtAdaShort, periodText, useI18n } from "../i18n";
 
 /** How a payment is checked, drawn as an actual flow. Live values fill in when available. */
 export function Flow({ deployment: d, state }: { deployment: VaultDeployment; state: VaultState | null }) {
+  const { t, locale } = useI18n();
   const n = d.policy.allowedRecipients.length;
   const checks = [
-    { name: "Budget", rule: `${ada(d.policy.budgetLovelace)} ADA per ${periodName(d.policy.intervalMs)}`, live: state ? `${adaShort(state.periodSpent)} spent` : null },
-    { name: "Recipients", rule: `${n} approved address${n === 1 ? "" : "es"}`, live: null },
-    { name: "Fee cap", rule: `network fee up to ${ada(d.policy.maxNetworkFee)} ADA`, live: null },
-    { name: "Protocol fee", rule: `${d.policy.feeBps / 100}% to the treasury`, live: state ? `${adaShort(state.accrued)} accrued` : null },
+    { name: t("chkBudget"), rule: t("chkBudgetRule", { a: fmtAda(d.policy.budgetLovelace, locale), p: periodText(t, d.policy.intervalMs) }), live: state ? t("chkSpent", { n: fmtAdaShort(state.periodSpent, locale) }) : null },
+    { name: t("chkRecip"), rule: addrCount(t, n), live: null },
+    { name: t("chkFee"), rule: t("chkFeeRule", { a: fmtAda(d.policy.maxNetworkFee, locale) }), live: null },
+    { name: t("chkProto"), rule: t("chkProtoRule", { n: d.policy.feeBps / 100 }), live: state ? t("chkAccrued", { n: fmtAdaShort(state.accrued, locale) }) : null },
   ];
   return (
-    <div className="flow" role="img" aria-label="Payment flow: the agent signs, the vault script runs four rule checks, and the payment is accepted or blocked.">
+    <div className="flow" role="img" aria-label={t("flowAria")}>
       <div className="flow-node">
         <span className="flow-k">1</span>
-        <strong>Agent signs</strong>
-        <span className="flow-s">Payment with the agent key. No human in the loop.</span>
+        <strong>{t("flowAgent")}</strong>
+        <span className="flow-s">{t("flowAgentS")}</span>
       </div>
       <div className="flow-link" aria-hidden="true" />
       <div className="flow-node">
         <span className="flow-k">2</span>
-        <strong>Vault script</strong>
-        <span className="flow-s">Runs on every Cardano node. The owner cannot be bypassed.</span>
+        <strong>{t("flowScript")}</strong>
+        <span className="flow-s">{t("flowScriptS")}</span>
       </div>
       <div className="flow-link" aria-hidden="true" />
       <ul className="flow-checks">
@@ -37,8 +37,8 @@ export function Flow({ deployment: d, state }: { deployment: VaultDeployment; st
       </ul>
       <div className="flow-link" aria-hidden="true" />
       <div className="flow-end">
-        <div className="end ok"><span className="mark" />Accepted<small>All four pass. Funds move.</small></div>
-        <div className="end bad"><span className="mark" />Blocked<small>Any one fails. Nothing moves.</small></div>
+        <div className="end ok"><span className="mark" />{t("flowOk")}<small>{t("flowOkS")}</small></div>
+        <div className="end bad"><span className="mark" />{t("flowBad")}<small>{t("flowBadS")}</small></div>
       </div>
     </div>
   );

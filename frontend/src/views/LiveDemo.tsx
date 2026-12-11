@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { deriveVault, readVaultState, type VaultState } from "@agentvault/off-chain";
 import { demoDeployment } from "../demo";
+import { useI18n } from "../i18n";
 import { vaultActivity, type ActivityItem, type Provider } from "../vaultService";
 
 const POLL_MS = 20_000;
@@ -39,14 +40,15 @@ export function useDemoVault(provider: Provider | null) {
 }
 
 export function MissingProvider({ message }: { message?: string }) {
+  const { t } = useI18n();
   return (
     <div className="vcard setup">
-      <div className="vcard-title">Live vault unavailable</div>
-      <p>{message ?? "No chain data source is configured."}</p>
+      <div className="vcard-title">{t("mpTitle")}</div>
+      <p>{message ?? t("mpDefault")}</p>
       <ol>
-        <li>Create a free Preprod project key at blockfrost.io.</li>
-        <li>Put it in <code>frontend/.env</code> as <code>VITE_BLOCKFROST_PROJECT_ID=...</code></li>
-        <li>Restart the dev server.</li>
+        <li>{t("mp1")}</li>
+        <li>{t("mpPut")} <code>frontend/.env</code> {t("mpAs")} <code>VITE_BLOCKFROST_PROJECT_ID=...</code></li>
+        <li>{t("mpRestart")}</li>
       </ol>
     </div>
   );

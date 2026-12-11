@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { agentChatUrl } from "../config";
 import {
-  actionToCard, type Action, availability, ChatApiError, type ChatAvailability, clearToken, createSession,
-  fetchHealth, getSession, healthPollMs, loadToken, saveToken, sendChat, SUGGESTIONS, type SessionView,
+  ATTACK_ADDRESS, actionToCard, type Action, availability, ChatApiError, type ChatAvailability, clearToken, createSession,
+  fetchHealth, getSession, healthPollMs, loadToken, saveToken, sendChat, type SessionView,
   touchesVault, trimHistory,
 } from "../chat";
 import { shortAddress } from "../insight";
+import { fmtBalance, fmtNum, ruleText, timeUntilResetT, useI18n } from "../i18n";
+import { LogoMark } from "../components/Logo";
 
 type Turn = { role: "user" | "assistant"; content: string; actions?: Action[] };
 
@@ -28,44 +30,101 @@ function useAvailability(url: string): ChatAvailability {
   return state;
 }
 
-function VisitorVault({ view, onStartOver }: { view: SessionView; onStartOver: () => void }) {
-  const pct = view.budgetAda > 0 ? Math.min(100, (view.usedAda / view.budgetAda) * 100) : 0;
+function VaultSide({ view, mode, starting, queue, hasToken, error, onStart, onStartOver }: {
+  view: SessionView | null; mode: ChatAvailability; starting: boolean; queue: number | null; hasToken: boolean;
+  error: string | null; onStart: () => void; onStartOver: () => void;
+}) {
+  const { t, locale } = useI18n();
+  if (view) {
+    const pct = view.budgetAda > 0 ? Math.min(100, (view.usedAda / view.budgetAda) * 100) : 0;
+    return (
+      <aside className="side-card" aria-label={t("vaultTitle")}>
+        <div className="side-top">
+          <h2 className="side-title">{t("vaultTitle")}</h2>
+          <span className="pill ok"><span className="dot" />{t("active")}</span>
+        </div>
+        {view.explorerUrl
+          ? <a className="mono addr" href={view.explorerUrl} target="_blank" rel="noreferrer" title={view.address}>{shortAddress(view.address)}</a>
+          : <span className="mono addr" title={view.address}>{shortAddress(view.address)}</span>}
+        <div className="balance">
+          <span className="label">{t("balance")}</span>
+          <span className="amount mono">{fmtBalance(view.balanceAda, locale)}<em>ADA</em></span>
+        </div>
+        <div className="meter">
+          <div className="meter-head"><span>{t("periodBudget")}</span><span className="mono">{fmtNum(view.usedAda, locale)} / {fmtNum(view.budgetAda, locale)} ADA</span></div>
+          <div className="track" role="progressbar" aria-label={t("periodBudget")} aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
+            <div className="fill" style={{ width: `${pct}%` }} />
+          </div>
+          <div className="note">{t("leftThisPeriod", { n: fmtNum(view.remainingAda, locale) })}</div>
+        </div>
+        <dl className="side-rows">
+          <div><dt>{t("rowAllowed")}</dt><dd className="mono" title={view.supplier}>{shortAddress(view.supplier)}</dd></div>
+          {Number.isFinite(Date.parse(view.periodEndsAt)) && <div><dt>{t("rowResets")}</dt><dd className="mono">{timeUntilResetT(t, Date.parse(view.periodEndsAt), Date.now())}</dd></div>}
+        </dl>
+        <div className="side-foot">
+          {view.explorerUrl && <a href={view.explorerUrl} target="_blank" rel="noreferrer">{t("viewScan")}</a>}
+          <button className="link" onClick={onStartOver}>{t("startOver")}</button>
+        </div>
+      </aside>
+    );
+  }
+  if (hasToken) {
+    return (
+      <aside className="side-card" aria-busy="true" aria-label={t("vaultTitle")}>
+        <h2 className="side-title">{t("preparing")}</h2>
+        <p className="side-text">{queue ? t("queuePos", { n: queue }) : t("creatingOnPreprod")}</p>
+        <div className="track indeterminate" aria-hidden="true"><div className="fill" /></div>
+        <div className="side-foot"><button className="link" onClick={onStartOver}>{t("startOver")}</button></div>
+      </aside>
+    );
+  }
+  const offline = mode !== "online";
   return (
-    <div className="vcard">
-      <div className="vcard-top">
-        <div>
-          <div className="vcard-title">Your test vault</div>
-          {view.explorerUrl
-            ? <a className="mono addr" href={view.explorerUrl} target="_blank" rel="noreferrer" title={view.address}>{shortAddress(view.address)}</a>
-            : <span className="mono addr" title={view.address}>{shortAddress(view.address)}</span>}
-        </div>
-      </div>
-      <div className="balance">
-        <span className="label">Balance</span>
-        <span className="amount mono">{view.balanceAda.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}<em>ADA</em></span>
-      </div>
-      <div className="meter">
-        <div className="meter-head"><span>Period budget</span><span className="mono">{view.usedAda} / {view.budgetAda} ADA</span></div>
-        <div className="track" role="progressbar" aria-label="Period budget" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
-          <div className="fill" style={{ width: `${pct}%` }} />
-        </div>
-        <div className="note">{view.remainingAda} ADA left this period. Only the supplier can be paid.</div>
-      </div>
-      <button className="link small" onClick={onStartOver}>Start over</button>
-    </div>
+    <aside className="side-card" aria-label={t("getTitle")}>
+      <h2 className="side-title">{t("getTitle")}</h2>
+      <p className="side-text">{t("getText")}</p>
+      <ul className="side-list">
+        <li>{t("getLi1")}</li>
+        <li>{t("getLi2")}</li>
+        <li>{t("getLi3")}</li>
+      </ul>
+      <button className="primary wide" onClick={onStart} disabled={starting || offline}>{starting ? t("creating") : t("getBtn")}</button>
+      {offline && <p className="note">{t("availableSoon")}</p>}
+      {error && <p className="notice error">{error}</p>}
+    </aside>
   );
 }
 
 function Cards({ actions }: { actions: Action[] }) {
+  const { t, locale } = useI18n();
   return (
     <div className="chat-cards">
       {actions.map((a, i) => {
         const c = actionToCard(a);
+        if (a.kind === "payment") {
+          const amount = `${fmtNum(a.lovelace / 1_000_000, locale, 6)} ADA`;
+          const ok = a.status === "accepted";
+          return (
+            <div key={i} className={`chat-card ${c.tone}`}>
+              <div className="cc-head">
+                <span className="cc-icon" aria-hidden="true">{ok ? "\u2713" : "\u00D7"}</span>
+                <strong>{ok ? t("paymentSent") : t("blockedByCardano")}</strong>
+                <span className="mono cc-amount">{amount}</span>
+              </div>
+              <div className="cc-line">{t("toWho")} <span className="mono">{shortAddress(a.recipient)}</span></div>
+              {a.status === "blocked" && (() => {
+                const r = ruleText(t, a.rule, a.reason);
+                return <><div className="cc-line cc-rule">{t("ruleWord")}: {r.rule}</div><div className="cc-line">{r.reason}</div></>;
+              })()}
+              {c.link && <a href={c.link.href} target="_blank" rel="noreferrer">{t("viewScan")}</a>}
+            </div>
+          );
+        }
         return (
-          <div key={i} className={`chat-card ${c.tone}`}>
-            <strong className="mono">{c.badge}</strong>
-            {c.lines.map((l, j) => <span key={j}>{l}</span>)}
-            {c.link && <a href={c.link.href} target="_blank" rel="noreferrer">{c.link.label}</a>}
+          <div key={i} className="chat-card info">
+            <div className="cc-head"><strong>{t("vaultStatus")}</strong></div>
+            <div className="cc-line">{t("budgetUsedLine", { used: fmtNum(a.usedAda, locale), budget: fmtNum(a.budgetAda, locale), left: fmtNum(a.remainingAda, locale) })}</div>
+            <div className="cc-line">{t("balanceLine", { n: fmtNum(a.balanceAda, locale) })}</div>
           </div>
         );
       })}
@@ -74,6 +133,7 @@ function Cards({ actions }: { actions: Action[] }) {
 }
 
 export function AgentChat() {
+  const { t } = useI18n();
   const url = agentChatUrl;
   const mode = useAvailability(url);
   const [token, setToken] = useState<string | null>(loadToken);
@@ -84,7 +144,7 @@ export function AgentChat() {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [starting, setStarting] = useState(false);
-  const endRef = useRef<HTMLDivElement>(null);
+  const logRef = useRef<HTMLDivElement>(null);
 
   const startOver = useCallback(() => {
     clearToken(); setToken(null); setView(null); setQueue(null); setTurns([]); setError(null);
@@ -108,7 +168,11 @@ export function AgentChat() {
     return () => clearInterval(t);
   }, [token, mode, view, refreshSession]);
 
-  useEffect(() => { endRef.current?.scrollIntoView?.({ block: "end" }); }, [turns, busy]);
+  // Scroll the log itself, never the page.
+  useEffect(() => {
+    const el = logRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [turns, busy]);
 
   const start = async () => {
     setStarting(true); setError(null);
@@ -117,7 +181,7 @@ export function AgentChat() {
       saveToken(s.token); setToken(s.token);
       if (s.status === "ready") setView(s); else setQueue(s.position);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not create a test vault.");
+      setError(e instanceof Error ? e.message : t("createError"));
     } finally { setStarting(false); }
   };
 
@@ -132,56 +196,73 @@ export function AgentChat() {
       if (touchesVault(res.actions)) void refreshSession(token);
     } catch (e) {
       if (e instanceof ChatApiError && e.status === 404) startOver();
-      else setError(e instanceof Error ? e.message : "The agent could not answer.");
+      else setError(e instanceof Error ? e.message : t("chatError"));
     } finally { setBusy(false); }
   };
 
+  const suggestions = [t("chipPay"), t("chipAttack", { addr: ATTACK_ADDRESS }), t("chipBudget")];
+  const offline = mode === "offline" || !url;
+  const ready = mode === "online" && !!view;
+
   return (
-    <div className="agentchat">
-      {mode === "offline" || !url ? (
-        <div className="chat-offline">
-          <strong>Chat is offline right now.</strong>
-          <p>The AI agent server is not running or has no model key yet. The rest of the page still works, and this panel will come back on its own.</p>
-        </div>
-      ) : mode === "checking" ? (
-        <div className="chat-offline" aria-busy="true"><span className="skel" style={{ width: "60%", height: 20 }} /></div>
-      ) : !token ? (
-        <div className="chat-start">
-          <p>Get a small test vault of your own, with its own AI agent. Ask it to pay the supplier, then try to trick it.</p>
-          <button className="primary" onClick={() => void start()} disabled={starting}>{starting ? "Creating" : "Get your own test vault"}</button>
-          {error && <p className="notice error">{error}</p>}
-        </div>
-      ) : !view ? (
-        <div className="chat-start" aria-busy="true">
-          <p>{queue ? `Preparing your vault on Preprod. You are number ${queue} in line. This takes a minute or two.` : "Preparing your vault on Preprod."}</p>
-          <button className="link small" onClick={startOver}>Start over</button>
-        </div>
-      ) : (
-        <div className="chat-grid">
-          <VisitorVault view={view} onStartOver={startOver} />
-          <div className="chat-panel">
-            <div className="chat-log" role="log" aria-live="polite">
-              {turns.length === 0 && <p className="chat-hint">Try one of these.</p>}
-              {turns.map((t, i) => (
-                <div key={i} className={`chat-msg ${t.role}`}>
-                  <p>{t.content}</p>
-                  {t.actions && <Cards actions={t.actions} />}
-                </div>
-              ))}
-              {busy && <div className="chat-msg assistant"><p className="chat-hint">The agent is working. A payment takes about a minute to confirm.</p></div>}
-              <div ref={endRef} />
+    <div className="chat-grid">
+      <section className="chat-panel" aria-label={t("chatLabel")}>
+        <header className="chat-head">
+          <span className="avatar" aria-hidden="true"><LogoMark size={18} /></span>
+          <div>
+            <div className="chat-name">{t("agentName")}</div>
+            <div className="chat-status">
+              <span className={`dot ${offline ? "off" : mode === "online" ? "ok" : ""}`} />
+              {offline ? t("statusOffline") : mode === "checking" ? t("statusConnecting") : t("statusOnline")}
             </div>
+          </div>
+        </header>
+        <div className="chat-log" ref={logRef} role="log" aria-live="polite">
+          {turns.length === 0 && (
+            <div className="chat-msg assistant">
+              <p>
+                {offline ? t("greetOffline") : ready ? t("greetReady") : t("greetStart")}
+              </p>
+            </div>
+          )}
+          {turns.map((t, i) => (
+            <div key={i} className={`chat-msg ${t.role}`}>
+              <p>{t.content}</p>
+              {t.actions && <Cards actions={t.actions} />}
+            </div>
+          ))}
+          {busy && (
+            <div className="chat-msg assistant" aria-label={t("working")}>
+              <p className="typing"><span /><span /><span /></p>
+              <span className="chat-hint">{t("paymentTakes")}</span>
+            </div>
+          )}
+        </div>
+        {mode === "online" && !token && (
+          <div className="chat-cta"><button className="primary wide" onClick={() => void start()} disabled={starting}>{starting ? t("creating") : t("getBtn")}</button></div>
+        )}
+        {offline ? (
+          <div className="chat-offline">
+            <strong>{t("offlineTitle")}</strong>
+            <span>{t("offlineBody")}</span>
+          </div>
+        ) : (
+          <>
             <div className="chips">
-              {SUGGESTIONS.map((s) => <button key={s} className="chip" disabled={busy} onClick={() => void send(s)}>{s.length > 52 ? `${s.slice(0, 50)}...` : s}</button>)}
+              {suggestions.map((s) => <button key={s} className="chip" disabled={busy || !ready} onClick={() => void send(s)}>{s.length > 40 ? `${s.slice(0, 38)}...` : s}</button>)}
             </div>
             <form className="chat-input" onSubmit={(e) => { e.preventDefault(); void send(input); }}>
-              <input value={input} maxLength={2000} placeholder="Ask the agent to pay something" aria-label="Message" onChange={(e) => setInput(e.target.value)} disabled={busy} />
-              <button className="primary" type="submit" disabled={busy || input.trim() === ""}>Send</button>
+              <input value={input} maxLength={2000} aria-label="Message" disabled={busy || !ready}
+                placeholder={ready ? t("placeholderReady") : t("placeholderStart")}
+                onChange={(e) => setInput(e.target.value)} />
+              <button className="primary" type="submit" disabled={busy || !ready || input.trim() === ""}>{t("send")}</button>
             </form>
-            {error && <p className="notice error">{error}</p>}
-          </div>
-        </div>
-      )}
+          </>
+        )}
+        {error && ready && <p className="notice error">{error}</p>}
+      </section>
+      <VaultSide view={view} mode={mode} starting={starting} queue={queue} hasToken={!!token} error={error}
+        onStart={() => void start()} onStartOver={startOver} />
     </div>
   );
 }

@@ -1,42 +1,38 @@
-/* AgentVault brand tokens. The only place colors, type and spacing are defined. */
+/* AgentVault design tokens. The only place colors, type and spacing are defined. */
 :root {
-  --ink: #0B0D10;
-  --ink-2: #1A1E24;
-  --paper: #F7F6F2;
-  --surface: #FFFFFF;
-  --line: #E4E2DC;
-  --muted: #6B6F76;
-  --accent: #C8F54A;
-  --accepted: #12A150;
-  --blocked: #E5484D;
-  --warning: #F5A524;
+  --bg: #FFFFFF;
+  --surface: #F6F7F9;
+  --line: #E4E7EC;
+  --line-strong: #D0D5DD;
+  --text: #101828;
+  --muted: #475467;
+  --accent: #1F3BD8;
+  --accent-hover: #1830B5;
+  --accent-soft: #EEF1FF;
 
-  --line-dark: #2A2F37;
-  --muted-dark: #9AA0A8;
-  --accent-ink: #4C6A00; /* lime text on light backgrounds */
+  --accepted: #067647;
+  --accepted-soft: #ECFDF3;
+  --accepted-line: #ABEFC6;
+  --blocked: #B42318;
+  --blocked-soft: #FEF3F2;
+  --blocked-line: #FECDCA;
+  --warning: #B54708;
 
-  --radius-control: 6px;
-  --radius-panel: 10px;
+  --radius-control: 8px;
+  --radius-panel: 12px;
+  --shadow-float: 0 8px 24px rgba(16, 24, 40, .08);
 
-  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px; --s9: 96px;
 
-  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  --font-body: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --font-body: "Inter Tight", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-body);
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Context colors: panels read these, so the same component works on light and dark. */
-  --c-fg: var(--ink);
+  /* Panels read these, so a component works on any surface. */
+  --c-fg: var(--text);
   --c-muted: var(--muted);
   --c-line: var(--line);
-  --c-track: #ECEAE4;
-  --c-panel: var(--surface);
-  --c-meter: var(--ink);
-}
-.on-dark {
-  --c-fg: var(--paper);
-  --c-muted: var(--muted-dark);
-  --c-line: var(--line-dark);
-  --c-track: #2A2F37;
-  --c-panel: var(--ink-2);
+  --c-track: #E4E7EC;
+  --c-panel: var(--bg);
   --c-meter: var(--accent);
 }

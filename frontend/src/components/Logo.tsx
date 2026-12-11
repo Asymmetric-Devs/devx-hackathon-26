@@ -1,22 +1,19 @@
-/** Vault door with a limit dial: ~70% of the dial is filled, a tick marks the limit. */
-export function LogoMark({ size = 24, tone = "dark" }: { size?: number; tone?: "dark" | "light" }) {
-  // tone "dark" = shown on an ink background (adds a paper hairline); "light" = on paper.
-  const edge = tone === "dark" ? "#F7F6F2" : "#0B0D10";
+/** A shield with a keyhole: the vault that keeps the money inside the rules. */
+export function LogoMark({ size = 24 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden="true">
-      <rect x="1" y="1" width="30" height="30" rx="8" fill="#0B0D10" stroke={edge} strokeWidth="2" />
-      <circle cx="16" cy="17" r="7" stroke="#F7F6F2" strokeOpacity=".22" strokeWidth="3" />
-      <circle cx="16" cy="17" r="7" stroke="#C8F54A" strokeWidth="3" strokeDasharray="30.8 44" transform="rotate(-90 16 17)" />
-      <path d="M16 6v6" stroke="#F7F6F2" strokeWidth="2" strokeLinecap="round" />
+      <path d="M16 2.5 27 6.6v8.2c0 6.6-4.4 11.7-11 14.7C9.4 26.5 5 21.4 5 14.8V6.6L16 2.5Z" fill="#1F3BD8" />
+      <circle cx="16" cy="13.5" r="3.6" fill="#fff" />
+      <path d="M14.6 16.4h2.8l.9 6h-4.6l.9-6Z" fill="#fff" />
     </svg>
   );
 }
 
-export function Logo({ tone = "dark", size = 24 }: { tone?: "dark" | "light"; size?: number }) {
+export function Logo({ size = 24 }: { size?: number }) {
   return (
-    <span className={`logo logo-${tone}`}>
-      <LogoMark size={size} tone={tone} />
-      <span className="wordmark" style={{ fontSize: size * 0.75 }}>agentvault</span>
+    <span className="logo">
+      <LogoMark size={size} />
+      <span className="wordmark" style={{ fontSize: size * 0.72 }}>AgentVault</span>
     </span>
   );
 }

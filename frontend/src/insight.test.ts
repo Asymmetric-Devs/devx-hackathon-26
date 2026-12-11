@@ -74,7 +74,7 @@ describe("describeTx", () => {
   const out = (address: string, q: number) => ({ output: { address, amount: [{ unit: "lovelace", quantity: String(q) }] } });
   it("summarises a payment with a fee", () => {
     const tx: TxLike = { outputs: [out("S", 2_000_000), out("T", 5_000), out("V", 40_000_000)] };
-    expect(describeTx(tx, ctx)).toEqual({ kind: "payment", title: "Paid 2 ADA to Supplier", lovelace: 2_000_000n, feeLovelace: 5_000n });
+    expect(describeTx(tx, ctx)).toEqual({ kind: "payment", title: "Paid 2 ADA to Supplier", to: "Supplier", lovelace: 2_000_000n, feeLovelace: 5_000n });
   });
   it("summarises a fee settlement", () => {
     const tx: TxLike = { outputs: [out("S", 1_000_000), out("T", 100_000), out("V", 1)] };

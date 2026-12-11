@@ -82,6 +82,8 @@ export interface TxContext {
 export interface TxSummary {
   kind: "payment" | "vault" | "failed";
   title: string;
+  /** Label of the paid recipient, for kind "payment". */
+  to?: string;
   lovelace: bigint;
   feeLovelace: bigint;
 }
@@ -104,7 +106,7 @@ export function describeTx(tx: TxLike, ctx: TxContext): TxSummary {
     }
   }
   if (to) {
-    return { kind: "payment", title: `Paid ${ada(paid)} ADA to ${labelAddress(to, ctx.labels)}`, lovelace: paid, feeLovelace: fee };
+    return { kind: "payment", title: `Paid ${ada(paid)} ADA to ${labelAddress(to, ctx.labels)}`, to: labelAddress(to, ctx.labels), lovelace: paid, feeLovelace: fee };
   }
   if (fee > 0n) {
     return { kind: "payment", title: `Settled ${ada(fee)} ADA protocol fee`, lovelace: 0n, feeLovelace: fee };
