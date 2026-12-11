@@ -49,3 +49,7 @@ clean:
     just -f devnet/Justfile clean
     rm -f blueprint/plutus.json
     @echo '{{BOLD + GREEN}}✓ Clean complete{{NORMAL}}'
+
+# --- Frontend (Vite dev server; not part of build/test aggregates yet) ---
+frontend:
+    @just -f frontend/Justfile dev
