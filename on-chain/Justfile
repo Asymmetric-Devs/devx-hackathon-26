@@ -1,12 +1,10 @@
 # On-chain component (Aiken + contracts-library, beta)
 # Part of devx-hackathon-26
 #
-# The Settings validator the vault reads is not built here: it ships
-# precompiled in @contracts-library/meshjs. Deploy and update it from the
-# off-chain component (from the project root):
-#   just -f off-chain/Justfile settings-init
-#   just -f off-chain/Justfile pause
-#   just -f off-chain/Justfile unpause
+# Only AgentVault's own `protocol_fee` validator is built here. The smart
+# wallet, Settings and library withdrawal scripts ship precompiled in
+# @contracts-library/meshjs and are driven from the off-chain component
+# (`just -f off-chain/Justfile --list`).
 
 build:
     @aiken build

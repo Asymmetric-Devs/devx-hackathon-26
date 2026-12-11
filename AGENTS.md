@@ -75,6 +75,8 @@ A local throwaway chain for development and integration tests. Its `dev` is a **
 
 The scaffold's gift-card example has been replaced by **AgentVault**: a contracts-library smart wallet that an owner funds and an agent spends under ledger-enforced rules (period budget, recipient allow list, fee cap) plus this repo's own `protocol_fee` withdraw-0 script. Specification: [`spec/agentvault.md`](spec/agentvault.md).
 
+One deliberate exception to golden rule 5: `frontend/` consumes the off-chain library from source (a Vite/tsconfig alias to `off-chain/src/index.ts`) so the dApp and the CLI build transactions with the same code. The off-chain core (`vault.ts`, `blueprint.ts`) stays browser-safe for that reason; keep Node-only code in `node.ts` and `cli.ts`.
+
 The smart wallet, Settings and library withdrawal scripts ship precompiled in `@contracts-library/meshjs` and are **not** in `blueprint/plutus.json`; only `protocol_fee` is. The library is pre-release and not audited; keep `contracts-library-aiken` (on-chain) and `@contracts-library/meshjs` (off-chain and frontend) on the same version (v0.2.0) and bump them together.
 
 ## Cardano knowledge: use cardano-dev-skills
