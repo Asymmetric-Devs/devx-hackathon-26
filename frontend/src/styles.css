@@ -11,3 +11,7 @@ input, select { padding: .4rem; border: 1px solid #c5cad3; border-radius: 4px; }
 .row { display: flex; gap: .5rem; } .row input { flex: 1; }
 .error { color: #b00020; margin: 0; } .banner { background: #fde8ea; padding: .5rem; border-radius: 4px; }
 code { font-size: .85em; word-break: break-all; }
+.bar { background: #e6e9ee; border-radius: 4px; height: 10px; overflow: hidden; }
+.bar .fill { background: #2f6fed; height: 100%; } .bar .fill.over { background: #b00020; }
+.ok { color: #14693a; } .steps { margin: 0; padding-left: 1.2rem; }
+h2, h3 { margin: 0; }
