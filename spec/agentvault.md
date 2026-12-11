@@ -71,6 +71,11 @@ So the agent can make small payments while the fee accrues, and once the
 unpaid fee would pass `max_accrued` the next payment must include a tagged
 treasury output that settles it.
 
+**Off-chain floor.** The off-chain rejects `max_accrued < 2 ADA`. The builder
+always settles the full `accrued + charge` and resets the state to 0, and that
+treasury output must clear the minimum UTxO value; settlement only happens above
+`max_accrued`, so a lower cap could produce an output too small to be valid.
+
 ### Why the tag
 
 Several vaults can be spent in one transaction. Without the tag, one treasury
@@ -121,6 +126,17 @@ them later (`just vault-publish-refs` in `off-chain/`).
   (revoke) still carry the Settings script inline.
 - **Not a trust point.** A transaction names the script by hash, so the ledger
   runs exactly the script with that hash whatever output it sits in.
+
+## Off-chain and dApp
+
+- CLI (`just` in `off-chain/`): `vault-create`, `vault-deposit`, `agent-pay`,
+  `vault-publish-refs`, `vault-status`, `vault-revoke`, `vault-close`.
+- Frontend views: Create vault, Dashboard (balance, period budget, accrued fee),
+  Owner controls (deposit, revoke, close) and the Agent simulator (pays as the
+  demo agent whose key the browser keeps).
+- Creation sends the agent a 10 ADA float: the agent pays no fee (the vault does)
+  but must put up a collateral UTxO for every script transaction.
+- Policy checks refuse an allow list that contains the agent's own address.
 
 ## Invariants
 

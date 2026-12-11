@@ -31,6 +31,7 @@ import {
   waitForVaultUtxo,
   type VaultDeployment,
   type VaultPolicy,
+  VaultPreCheckError,
   type VaultTxInput,
 } from "./vault.js";
 
@@ -54,8 +55,8 @@ const POLICY_BASE: Omit<VaultPolicy, "allowedRecipients"> = {
   maxAccrued: 2 * ADA,
 };
 
-/** A failure of a script (or the ledger), not an off-chain pre-check. */
-const SCRIPT_FAILURE = /script|redeemer|evaluat|phase|plutus|validator|budget|fail/i;
+/** A script-evaluation (phase-2) failure reported by Mesh or the ledger. */
+const SCRIPT_FAILURE = /script evaluation failed|evaluateTx|ScriptFailures|ValidationTagMismatch|PlutusFailure|phase-?2/i;
 
 async function expectScriptRejection(attempt: () => Promise<unknown>, label: string) {
   let error: unknown;
@@ -68,9 +69,7 @@ async function expectScriptRejection(attempt: () => Promise<unknown>, label: str
   const message = error instanceof Error ? `${error.message} ${JSON.stringify((error as { details?: unknown }).details ?? "", (_, v) => (typeof v === "bigint" ? v.toString() : v))}` : String(error);
   console.info(`[rejected] ${label}: ${message.slice(0, 300)}`);
   expect(message, `${label}: ${message}`).toMatch(SCRIPT_FAILURE);
-  expect(message, `${label} must not be an off-chain pre-check`).not.toMatch(
-    /does not hold enough|Too close to the end/,
-  );
+  expect(error, `${label} must not be an off-chain pre-check`).not.toBeInstanceOf(VaultPreCheckError);
   return message;
 }
 
@@ -259,6 +258,44 @@ describe.skipIf(INDEXER_URL === "")("AgentVault lifecycle (Yaci devnet)", () => 
     // the same payment with a legitimate fee is fine: only the cap was at fault
     const ok = await buildAgentPay(agent.input, deployment, shop, 2 * ADA);
     expect(ok.built.fee).toBeLessThanOrEqual(BigInt(POLICY_BASE.maxNetworkFee));
+  }, 120_000);
+
+  it("rejects a payment that skips the protocol-fee settlement", async () => {
+    const vault = deriveVault(deployment);
+    const [walletUtxo, settingsUtxo] = await Promise.all([
+      findWalletUtxo(provider, vault),
+      findSettingsUtxo(provider, vault),
+    ]);
+    const state = decodeVaultDatum(vault, walletUtxo!.output.plutusData!);
+    // accrued is ~1.1 ADA: 10 ADA more at 10% would push it past the 2 ADA cap
+    const control = await buildAgentPay(agent.input, deployment, shop, 10 * ADA);
+    expect(control.settled, "the honest payment must settle").toBeGreaterThan(0n);
+
+    const builder = new TxBuilder({ network: agent.input.network, provider });
+    const validFrom = slotStart(builder, await chainTime(provider));
+    const validUntil = slotStart(
+      builder,
+      Math.min(validFrom + 300_000, periodEnd(validFrom, deployment.policy.intervalMs)),
+    );
+    const fee = control.built.fee;
+    const plan = agentPayParts({
+      vault,
+      walletUtxo: walletUtxo!,
+      settingsUtxo: settingsUtxo!,
+      state,
+      recipient: shop,
+      lovelace: 10 * ADA,
+      networkFee: fee,
+      validFrom,
+      validUntil,
+      testOnly: { skipSettlement: true },
+    });
+    expect(plan.settled).toBe(0n);
+    expect(plan.nextState.accrued).toBeGreaterThan(POLICY_BASE.maxAccrued);
+    await expectScriptRejection(
+      () => builder.build(plan.parts, { payer: agent.wallet, fee }),
+      "payment without the treasury settlement",
+    );
   }, 120_000);
 
   it("settles the accrued fee to the treasury once it passes the cap", async () => {

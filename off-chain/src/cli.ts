@@ -28,6 +28,7 @@ import {
   waitForVaultUtxo,
   type VaultDeployment,
   type VaultPolicy,
+  validatePolicy,
   type VaultTxInput,
 } from "./vault.js";
 
@@ -153,8 +154,6 @@ async function vaultCreate(args: string[]): Promise<void> {
   const opts = parseArgs(args);
   const owner = await connect("owner");
   const agent = await connect("agent");
-  await fundOnDevnet(owner);
-  await fundOnDevnet(agent, "100");
 
   const policy: VaultPolicy = {
     budgetLovelace: lovelace(opts.budget ?? String(50 * ADA), "budget"),
@@ -165,6 +164,10 @@ async function vaultCreate(args: string[]): Promise<void> {
     maxAccrued: lovelace(opts["max-accrued"] ?? String(3 * ADA), "max-accrued"),
   };
   const fundLovelace = lovelace(opts.fund ?? String(100 * ADA), "fund");
+  // fail before any funding or transaction if the policy is unusable
+  validatePolicy(policy, agent.address);
+  await fundOnDevnet(owner);
+  await fundOnDevnet(agent, "100");
 
   const deployment = await createVault(
     owner.input,

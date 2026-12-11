@@ -323,19 +323,45 @@ function paymentCredentialOf(address: string): Credential {
   throw new Error(`Address ${address} has no payment credential`);
 }
 
-/** Throws on a policy the on-chain scripts would refuse or that cannot work. */
-export function validatePolicy(policy: VaultPolicy): void {
+/**
+ * An error raised by an off-chain check before any script runs. Rule
+ * violations the scripts must catch never throw this, which lets tests tell a
+ * script rejection from a pre-check.
+ */
+export class VaultPreCheckError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "VaultPreCheckError";
+  }
+}
+
+/**
+ * Throws on a policy the on-chain scripts would refuse or that cannot work.
+ * With `agentAddress`, also refuses a policy that allows paying the agent.
+ */
+export function validatePolicy(policy: VaultPolicy, agentAddress?: string): void {
   const positiveInt = (n: number, name: string) => {
-    if (!Number.isSafeInteger(n) || n <= 0) throw new Error(`${name} must be a positive integer`);
+    if (!Number.isSafeInteger(n) || n <= 0) throw new VaultPreCheckError(`${name} must be a positive integer`);
   };
   positiveInt(policy.budgetLovelace, "budgetLovelace");
   positiveInt(policy.intervalMs, "intervalMs");
   positiveInt(policy.maxNetworkFee, "maxNetworkFee");
   if (!Number.isSafeInteger(policy.feeBps) || policy.feeBps < 1 || policy.feeBps > 1000) {
-    throw new Error("feeBps must be an integer in 1..=1000");
+    throw new VaultPreCheckError("feeBps must be an integer in 1..=1000");
   }
   if (!Number.isSafeInteger(policy.maxAccrued) || policy.maxAccrued < MIN_MAX_ACCRUED_LOVELACE) {
-    throw new Error(`maxAccrued must be at least ${MIN_MAX_ACCRUED_LOVELACE} lovelace`);
+    throw new VaultPreCheckError(`maxAccrued must be at least ${MIN_MAX_ACCRUED_LOVELACE} lovelace`);
+  }
+  if (agentAddress !== undefined) {
+    const agent = paymentCredentialOf(agentAddress);
+    for (const recipient of policy.allowedRecipients) {
+      const c = paymentCredentialOf(recipient);
+      if (c.kind === agent.kind && c.hash === agent.hash) {
+        throw new VaultPreCheckError(
+          `allowedRecipients must not include the agent's own address (${recipient})`,
+        );
+      }
+    }
   }
 }
 
@@ -365,7 +391,7 @@ export function vaultSettingsScript(
 
 /** Derive every script, hash and address of a vault. Deterministic and offline. */
 export function deriveVault(deployment: VaultDeployment): DerivedVault {
-  validatePolicy(deployment.policy);
+  validatePolicy(deployment.policy, deployment.agentAddress);
   const { policy, networkId } = deployment;
   const agentKeyHash = keyHashOf(deployment.agentAddress);
 
@@ -743,24 +769,32 @@ export function agentPayParts(args: {
   networkFee: number | bigint;
   validFrom: number;
   validUntil: number;
+  /**
+   * TEST ONLY (adversarial e2e); never set by the CLI or the dApp. With
+   * `skipSettlement` the spend is built as if no settlement were due, so it
+   * must be rejected on-chain when one is.
+   */
+  testOnly?: { skipSettlement?: boolean };
 }): AgentPayPlan {
   const { vault, walletUtxo, settingsUtxo, state, recipient } = args;
   const policy = vault.deployment.policy;
   const payout = BigInt(args.lovelace);
-  if (payout <= 0n) throw new Error("lovelace must be positive");
+  if (payout <= 0n) throw new VaultPreCheckError("lovelace must be positive");
 
   const networkFee = BigInt(args.networkFee);
-  if (networkFee < 0n) throw new Error("networkFee must be non-negative");
+  if (networkFee < 0n) throw new VaultPreCheckError("networkFee must be non-negative");
 
   // The fee leaves the vault too, so the protocol fee is charged on it as well.
   const base = payout + networkFee;
   const accrued = BigInt(state.accrued);
-  const settle = needsSettlement({
-    accrued,
-    payout: base,
-    feeBps: policy.feeBps,
-    maxAccrued: BigInt(policy.maxAccrued),
-  });
+  const settle =
+    !args.testOnly?.skipSettlement &&
+    needsSettlement({
+      accrued,
+      payout: base,
+      feeBps: policy.feeBps,
+      maxAccrued: BigInt(policy.maxAccrued),
+    });
   const settled = settle
     ? settlementAmount({ accrued, payout: base, feeBps: policy.feeBps })
     : 0n;
@@ -782,7 +816,7 @@ export function agentPayParts(args: {
     walletUtxo.output.amount.find((a) => a.unit === "lovelace")?.quantity ?? "0",
   );
   const remaining = walletLovelace - txSpend;
-  if (remaining < 0n) throw new Error("The vault does not hold enough lovelace for this payment");
+  if (remaining < 0n) throw new VaultPreCheckError("The vault does not hold enough lovelace for this payment");
   const changeAmount: Asset[] = walletUtxo.output.amount.map((a) =>
     a.unit === "lovelace" ? { unit: "lovelace", quantity: remaining.toString() } : a,
   );
@@ -1164,7 +1198,7 @@ export async function buildAgentPay(
   const end = periodEnd(validFrom, deployment.policy.intervalMs);
   const validUntil = slotStart(builder, Math.min(validFrom + AGENT_PAY_TTL_MS, end));
   if (validUntil <= validFrom) {
-    throw new Error("Too close to the end of the budget period; retry after it rolls over");
+    throw new VaultPreCheckError("Too close to the end of the budget period; retry after it rolls over");
   }
 
   // Start low: the first build fails with FEE_TOO_LOW (after evaluating the
@@ -1194,7 +1228,7 @@ export async function buildAgentPay(
       fee = minFee;
     }
   }
-  throw new Error("Could not settle the network fee of the agent payment");
+  throw new VaultPreCheckError("Could not settle the network fee of the agent payment");
 }
 
 /**

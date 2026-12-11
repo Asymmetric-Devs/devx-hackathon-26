@@ -163,6 +163,16 @@ describe("deriveVault", () => {
     expect(bad({ intervalMs: 0 })).toThrow();
     expect(bad({})).not.toThrow();
   });
+
+  it("rejects an allow list that contains the agent", () => {
+    const agent = addr("c");
+    const policy = { ...DEPLOYMENT.policy, allowedRecipients: [addr("d"), agent] };
+    expect(() => validatePolicy(policy, agent)).toThrow(/agent's own address/);
+    expect(() => validatePolicy(policy, addr("e"))).not.toThrow();
+    expect(() => deriveVault({ ...DEPLOYMENT, agentAddress: agent, policy })).toThrow(
+      /agent's own address/,
+    );
+  });
 });
 
 describe("datums", () => {
