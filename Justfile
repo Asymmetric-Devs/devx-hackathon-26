@@ -47,6 +47,11 @@ test-integration:
 agent-demo *args:
     @just -f off-chain/Justfile agent-demo {{args}}
 
+# The AI agent chat server (a vault per visitor; port 8787). Not aggregated.
+# Needs off-chain/.env.local: MNEMONIC (sponsor, testnet), a Blockfrost key, GEMINI_API_KEY.
+agent-server:
+    @just -f off-chain/Justfile agent-server
+
 # --- Aggregate tasks ---
 build: build-on-chain build-off-chain build-frontend
     @echo '{{BOLD + GREEN}}✓ Build complete{{NORMAL}}'

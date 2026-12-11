@@ -34,3 +34,6 @@ yaci-cli.history
 
 # Local CLI state (the published record lives in deployments/)
 off-chain/vault.json
+
+# Visitor vault state (holds per-visitor agent keys)
+off-chain/.data/
