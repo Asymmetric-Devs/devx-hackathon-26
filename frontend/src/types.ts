@@ -35,6 +35,7 @@ export type ReceiptRecord = {
   counterparty: string;
   txHash: string;
   note: string;
+  noteEs?: string;
 };
 
 export type SandboxTreasurySnapshot = {

@@ -13,6 +13,7 @@ import {
   type StreamProtocolParams,
 } from "devx-hackathon-26-off-chain";
 
+import { useI18n } from "../i18n";
 import {
   type ParsedPayrollRow,
   parsePayrollCsv,
@@ -48,6 +49,7 @@ export function CreateStreamModal({
   treasury,
   onSubmitStreams,
 }: CreateStreamModalProps) {
+  const { t, locale } = useI18n();
   const [tab, setTab] = useState<"single" | "batch">(initialTab);
   const [label, setLabel] = useState("Core Engineer — Monthly Stream");
   const [department, setDepartment] = useState("Engineering");
@@ -62,6 +64,7 @@ export function CreateStreamModal({
   const [csvText, setCsvText] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const numLocale = locale === "es" ? "es-AR" : "en-US";
 
   useEffect(() => {
     if (open) {
@@ -125,6 +128,7 @@ export function CreateStreamModal({
     fundFromTreasury && totalRequested > remainingPeriodBudget;
   const exceedsBalance =
     fundFromTreasury && totalRequested > treasury.lovelaceBalance;
+  const validBatchCount = parsedBatch.filter((r) => !r.error).length;
 
   const handleFileUpload = (file: File | undefined) => {
     if (!file) return;
@@ -140,9 +144,7 @@ export function CreateStreamModal({
     setError(null);
 
     if (protocolParams.pauseProtocol) {
-      setError(
-        "Protocol Settings currently have pause_protocol = True. New stream openings are blocked on-chain.",
-      );
+      setError(t.createModal.errPaused);
       return;
     }
 
@@ -150,29 +152,29 @@ export function CreateStreamModal({
       const dur = Number(durationDays);
       const cliff = Number(cliffDays);
       if (!beneficiaryAddress.trim().startsWith("addr")) {
-        setError("Enter a valid Bech32 Cardano address (addr_test1... or addr1...).");
+        setError(t.createModal.errAddr);
         return;
       }
       if (singleLovelace < 2_000_000n) {
-        setError("Stream amount must be at least 2 ADA.");
+        setError(t.createModal.errMinAda);
         return;
       }
       if (!Number.isFinite(dur) || dur <= 0) {
-        setError("Duration must be greater than 0 days.");
+        setError(t.createModal.errDuration);
         return;
       }
       if (!Number.isFinite(cliff) || cliff < 0 || cliff > dur) {
-        setError("Cliff must be between 0 and duration days.");
+        setError(t.createModal.errCliff);
         return;
       }
       if (exceedsPeriodCap) {
         setError(
-          `Blocked by SmartWallet lovelace_spending_period_limit: requested ${formatLovelaceAsAda(totalRequested)} ADA exceeds remaining period cap (${formatLovelaceAsAda(remainingPeriodBudget)} ADA).`,
+          `${t.createModal.errCapPrefix} ${formatLovelaceAsAda(totalRequested)} ${t.createModal.errCapMid}${formatLovelaceAsAda(remainingPeriodBudget)} ${t.createModal.errCapEnd}`,
         );
         return;
       }
       if (exceedsBalance) {
-        setError("Insufficient Corporate SmartWallet treasury balance.");
+        setError(t.createModal.errBalance);
         return;
       }
 
@@ -199,25 +201,24 @@ export function CreateStreamModal({
       return;
     }
 
-    // Batch CSV submit
     if (parsedBatch.length === 0) {
-      setError("Paste CSV rows or load the sample payroll batch first.");
+      setError(t.createModal.errEmptyCsv);
       return;
     }
     if (batchSummary.invalidCount > 0) {
       setError(
-        `Fix ${batchSummary.invalidCount} invalid CSV row(s) before opening the batch.`,
+        `${t.createModal.errInvalidCsv1} ${batchSummary.invalidCount} ${t.createModal.errInvalidCsv2}`,
       );
       return;
     }
     if (exceedsPeriodCap) {
       setError(
-        `Batch total (${formatLovelaceAsAda(totalRequested)} ADA) exceeds remaining SmartWallet period allowance (${formatLovelaceAsAda(remainingPeriodBudget)} ADA).`,
+        `${t.createModal.errBatchCap1}${formatLovelaceAsAda(totalRequested)} ${t.createModal.errBatchCap2}${formatLovelaceAsAda(remainingPeriodBudget)} ${t.createModal.errBatchCap3}`,
       );
       return;
     }
     if (exceedsBalance) {
-      setError("Insufficient Corporate SmartWallet treasury balance for batch.");
+      setError(t.createModal.errBatchBalance);
       return;
     }
 
@@ -244,51 +245,51 @@ export function CreateStreamModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px]">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="create-stream-title"
-        className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] shadow-xl"
+        className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-sm border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-2xl"
       >
         <div className="flex items-center justify-between border-b border-[var(--border-hairline)] px-5 py-4">
           <div>
             <h2
               id="create-stream-title"
-              className="text-[16px] font-semibold text-[var(--ink-primary)]"
+              className="font-display text-[17px] font-bold text-[var(--ink-primary)]"
             >
-              Open continuous payroll stream
+              {t.createModal.title}
             </h2>
             <p className="text-[12px] text-[var(--ink-muted)]">
-              Mints a unique 1-of-1 stream_id NFT and attaches an on-chain FeeReceipt output.
+              {t.createModal.sub}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded p-1 text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]"
+            className="rounded-sm p-1 text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 p-5 text-[13px]">
-          <div className="flex items-center justify-between gap-3">
-            <div className="inline-flex rounded-md border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-0.5 text-[12.5px]">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="inline-flex rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-0.5 text-[12px]">
               <button
                 type="button"
                 onClick={() => {
                   setTab("single");
                   setError(null);
                 }}
-                className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 font-semibold ${
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-semibold ${
                   tab === "single"
-                    ? "bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-xs"
+                    ? "bg-[var(--ink-primary)] text-[var(--bg-surface)]"
                     : "text-[var(--ink-secondary)]"
                 }`}
               >
                 <Plus className="h-3.5 w-3.5" />
-                Single stream
+                {t.createModal.tabSingle}
               </button>
               <button
                 type="button"
@@ -296,14 +297,14 @@ export function CreateStreamModal({
                   setTab("batch");
                   setError(null);
                 }}
-                className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 font-semibold ${
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-semibold ${
                   tab === "batch"
-                    ? "bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-xs"
+                    ? "bg-[var(--ink-primary)] text-[var(--bg-surface)]"
                     : "text-[var(--ink-secondary)]"
                 }`}
               >
                 <FileSpreadsheet className="h-3.5 w-3.5" />
-                CSV batch payroll
+                {t.createModal.tabBatch}
               </button>
             </div>
 
@@ -312,14 +313,14 @@ export function CreateStreamModal({
                 type="checkbox"
                 checked={fundFromTreasury}
                 onChange={(e) => setFundFromTreasury(e.target.checked)}
-                className="h-4 w-4 rounded border-slate-300 accent-[var(--accent-cobalt)]"
+                className="h-4 w-4 rounded border-[var(--border-strong)] accent-[var(--accent-cobalt)]"
               />
-              Fund via SmartWallet Treasury
+              {t.createModal.fundViaTreasury}
             </label>
           </div>
 
           {error ? (
-            <div className="flex items-start gap-2 rounded-md border border-[var(--accent-crimson-border)] bg-[var(--accent-crimson-bg)] p-3 text-[12.5px] text-[var(--accent-crimson)]">
+            <div className="flex items-start gap-2 rounded-sm border border-[var(--accent-crimson-border)] bg-[var(--accent-crimson-bg)] p-3 text-[12.5px] text-[var(--accent-crimson)]">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{error}</span>
             </div>
@@ -330,45 +331,45 @@ export function CreateStreamModal({
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <label className="block">
                   <span className="mb-1 block text-[12px] font-medium text-[var(--ink-secondary)]">
-                    Stream description
+                    {t.createModal.labelDesc}
                   </span>
                   <input
                     type="text"
                     value={label}
                     onChange={(e) => setLabel(e.target.value)}
-                    className="w-full rounded-md border border-[var(--border-hairline)] px-3 py-2 text-[13px]"
+                    className="w-full rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-[13px] text-[var(--ink-primary)]"
                   />
                 </label>
                 <label className="block">
                   <span className="mb-1 block text-[12px] font-medium text-[var(--ink-secondary)]">
-                    Team / cost center
+                    {t.createModal.labelDept}
                   </span>
                   <input
                     type="text"
                     value={department}
                     onChange={(e) => setDepartment(e.target.value)}
-                    className="w-full rounded-md border border-[var(--border-hairline)] px-3 py-2 text-[13px]"
+                    className="w-full rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-[13px] text-[var(--ink-primary)]"
                   />
                 </label>
               </div>
 
               <label className="block">
                 <span className="mb-1 block text-[12px] font-medium text-[var(--ink-secondary)]">
-                  Beneficiary Cardano address (Bech32)
+                  {t.createModal.labelBeneficiary}
                 </span>
                 <input
                   type="text"
                   value={beneficiaryAddress}
                   onChange={(e) => setBeneficiaryAddress(e.target.value)}
                   placeholder="addr_test1..."
-                  className="font-mono-tabular w-full rounded-md border border-[var(--border-hairline)] px-3 py-2 text-[12px]"
+                  className="font-mono-tabular w-full rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-[12px] text-[var(--ink-primary)]"
                 />
               </label>
 
               <div className="grid grid-cols-3 gap-3">
                 <label className="block">
                   <span className="mb-1 block text-[12px] font-medium text-[var(--ink-secondary)]">
-                    Total ADA
+                    {t.createModal.labelTotalAda}
                   </span>
                   <input
                     type="number"
@@ -376,51 +377,51 @@ export function CreateStreamModal({
                     step="any"
                     value={amountAda}
                     onChange={(e) => setAmountAda(e.target.value)}
-                    className="font-mono-tabular w-full rounded-md border border-[var(--border-hairline)] px-3 py-2 text-[13px]"
+                    className="font-mono-tabular w-full rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-[13px] text-[var(--ink-primary)]"
                   />
                 </label>
                 <label className="block">
                   <span className="mb-1 block text-[12px] font-medium text-[var(--ink-secondary)]">
-                    Duration (days)
+                    {t.createModal.labelDuration}
                   </span>
                   <input
                     type="number"
                     min="1"
                     value={durationDays}
                     onChange={(e) => setDurationDays(e.target.value)}
-                    className="font-mono-tabular w-full rounded-md border border-[var(--border-hairline)] px-3 py-2 text-[13px]"
+                    className="font-mono-tabular w-full rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-[13px] text-[var(--ink-primary)]"
                   />
                 </label>
                 <label className="block">
                   <span className="mb-1 block text-[12px] font-medium text-[var(--ink-secondary)]">
-                    Cliff (days)
+                    {t.createModal.labelCliff}
                   </span>
                   <input
                     type="number"
                     min="0"
                     value={cliffDays}
                     onChange={(e) => setCliffDays(e.target.value)}
-                    className="font-mono-tabular w-full rounded-md border border-[var(--border-hairline)] px-3 py-2 text-[13px]"
+                    className="font-mono-tabular w-full rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-[13px] text-[var(--ink-primary)]"
                   />
                 </label>
               </div>
 
-              <div className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-3">
+              <div className="rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-3">
                 <label className="flex cursor-pointer items-start gap-2.5">
                   <input
                     type="checkbox"
                     checked={cancellable}
                     onChange={(e) => setCancellable(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-[var(--accent-cobalt)]"
+                    className="mt-0.5 h-4 w-4 rounded border-[var(--border-strong)] accent-[var(--accent-cobalt)]"
                   />
                   <div>
                     <div className="text-[13px] font-semibold text-[var(--ink-primary)]">
-                      Cancellable payroll stream
+                      {t.createModal.cancellableTitle}
                     </div>
                     <div className="text-[12px] text-[var(--ink-secondary)]">
                       {cancellable
-                        ? "Employer may terminate early using a finite upper_bound; 100% of accrued wages are guaranteed to the employee via CancelPayoutReceipt."
-                        : "Irrevocable grant: funds cannot be cancelled early by the employer before recovery_time."}
+                        ? t.createModal.cancellableDescOn
+                        : t.createModal.cancellableDescOff}
                     </div>
                   </div>
                 </label>
@@ -430,8 +431,8 @@ export function CreateStreamModal({
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[12px] text-[var(--ink-secondary)]">
-                  Columns:{" "}
-                  <code className="font-mono-tabular text-[11.5px]">
+                  {t.createModal.columnsPrefix}{" "}
+                  <code className="font-mono-tabular text-[11px]">
                     label,beneficiary_address,amount_ada,duration_days,cliff_days,cancellable
                   </code>
                 </span>
@@ -439,13 +440,13 @@ export function CreateStreamModal({
                   <button
                     type="button"
                     onClick={() => setCsvText(SAMPLE_BATCH_CSV)}
-                    className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 text-[12px] font-semibold text-[var(--accent-cobalt)] hover:bg-[var(--bg-subtle)]"
+                    className="rounded-sm border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1 text-[12px] font-semibold text-[var(--accent-cobalt)] hover:bg-[var(--bg-subtle)]"
                   >
-                    Load 3-person sample
+                    {t.createModal.loadSample}
                   </button>
-                  <label className="inline-flex cursor-pointer items-center gap-1 rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 text-[12px] font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)]">
+                  <label className="inline-flex cursor-pointer items-center gap-1 rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1 text-[12px] font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)]">
                     <Upload className="h-3 w-3" />
-                    Upload CSV
+                    {t.createModal.uploadCsv}
                     <input
                       type="file"
                       accept=".csv,text/csv"
@@ -460,19 +461,27 @@ export function CreateStreamModal({
                 rows={5}
                 value={csvText}
                 onChange={(e) => setCsvText(e.target.value)}
-                placeholder="Paste CSV rows here or click 'Load 3-person sample'..."
-                className="font-mono-tabular w-full rounded-md border border-[var(--border-hairline)] p-3 text-[11.5px]"
+                placeholder={t.createModal.csvPlaceholder}
+                className="font-mono-tabular w-full rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 text-[11.5px] text-[var(--ink-primary)]"
               />
 
               {parsedBatch.length > 0 ? (
-                <div className="overflow-x-auto rounded-md border border-[var(--border-hairline)]">
+                <div className="overflow-x-auto rounded-sm border border-[var(--border-hairline)]">
                   <table className="w-full border-collapse text-left text-[12px]">
                     <thead>
-                      <tr className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--ink-secondary)]">
-                        <th className="px-3 py-2 font-semibold">Stream</th>
-                        <th className="px-3 py-2 font-semibold">Amount</th>
-                        <th className="px-3 py-2 font-semibold">Schedule</th>
-                        <th className="px-3 py-2 font-semibold">Status</th>
+                      <tr className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] font-mono-tabular text-[11px] text-[var(--ink-secondary)] uppercase">
+                        <th className="px-3 py-2 font-semibold">
+                          {t.createModal.colStream}
+                        </th>
+                        <th className="px-3 py-2 font-semibold">
+                          {t.createModal.colAmount}
+                        </th>
+                        <th className="px-3 py-2 font-semibold">
+                          {t.createModal.colSchedule}
+                        </th>
+                        <th className="px-3 py-2 font-semibold">
+                          {t.createModal.colStatus}
+                        </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[var(--border-hairline)]">
@@ -482,12 +491,17 @@ export function CreateStreamModal({
                             {row.label}
                           </td>
                           <td className="font-mono-tabular px-3 py-2">
-                            {row.amountAda.toLocaleString("en-US")} ADA
+                            {row.amountAda.toLocaleString(numLocale)} ADA
                           </td>
                           <td className="px-3 py-2 text-[var(--ink-secondary)]">
-                            {row.durationDays}d
-                            {row.cliffDays > 0 ? ` (${row.cliffDays}d cliff)` : ""}
-                            {!row.cancellable ? " · Irrevocable" : ""}
+                            {row.durationDays}
+                            {t.common.daysShort}
+                            {row.cliffDays > 0
+                              ? ` (${row.cliffDays}${t.common.daysShort} ${t.createModal.cliffSuffix})`
+                              : ""}
+                            {!row.cancellable
+                              ? ` · ${t.payroll.typeIrrevocable}`
+                              : ""}
                           </td>
                           <td className="px-3 py-2">
                             {row.error ? (
@@ -496,7 +510,7 @@ export function CreateStreamModal({
                               </span>
                             ) : (
                               <span className="text-[var(--accent-emerald)]">
-                                Ready
+                                {t.createModal.statusReady}
                               </span>
                             )}
                           </td>
@@ -510,32 +524,36 @@ export function CreateStreamModal({
           )}
 
           {/* On-Chain Settlement & Fee Preview */}
-          <div className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5">
+          <div className="rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5">
             <div className="mb-2 flex items-center justify-between text-[12px] font-semibold text-[var(--ink-primary)]">
               <span className="inline-flex items-center gap-1.5">
                 <ShieldCheck className="h-3.5 w-3.5 text-[var(--accent-emerald)]" />
-                On-chain Settings fee & treasury check
+                {t.createModal.feeHeader}
               </span>
               <span className="font-mono-tabular text-[var(--ink-muted)]">
-                {(protocolParams.feeBps / 100).toFixed(2)}% (min{" "}
-                {(Number(protocolParams.minFeeLovelace) / 1_000_000).toFixed(1)} ADA)
+                {(protocolParams.feeBps / 100).toFixed(2)}% (
+                {t.topbar.minFeePrefix}{" "}
+                {(Number(protocolParams.minFeeLovelace) / 1_000_000).toFixed(1)}{" "}
+                ADA)
               </span>
             </div>
             <div className="grid grid-cols-3 gap-2 text-[12.5px]">
               <div>
                 <div className="text-[11px] text-[var(--ink-muted)]">
-                  Stream principal
+                  {t.createModal.principalLabel}
                 </div>
                 <div className="font-mono-tabular font-semibold text-[var(--ink-primary)]">
                   {formatLovelaceAsAda(
-                    tab === "single" ? singleLovelace : batchSummary.totalPrincipal,
+                    tab === "single"
+                      ? singleLovelace
+                      : batchSummary.totalPrincipal,
                   )}{" "}
                   ADA
                 </div>
               </div>
               <div>
                 <div className="text-[11px] text-[var(--ink-muted)]">
-                  Protocol FeeReceipt
+                  {t.createModal.feeReceiptLabel}
                 </div>
                 <div className="font-mono-tabular font-semibold text-[var(--ink-primary)]">
                   {formatLovelaceAsAda(
@@ -546,7 +564,7 @@ export function CreateStreamModal({
               </div>
               <div>
                 <div className="text-[11px] text-[var(--ink-muted)]">
-                  Total outflow
+                  {t.createModal.totalOutflowLabel}
                 </div>
                 <div className="font-mono-tabular font-semibold text-[var(--accent-cobalt)]">
                   {formatLovelaceAsAda(totalRequested)} ADA
@@ -555,8 +573,9 @@ export function CreateStreamModal({
             </div>
             {exceedsPeriodCap ? (
               <div className="mt-2 text-[12px] font-medium text-[var(--accent-crimson)]">
-                Exceeds remaining SmartWallet period allowance (
-                {formatLovelaceAsAda(remainingPeriodBudget)} ADA left).
+                {t.createModal.exceedsCapInline}
+                {formatLovelaceAsAda(remainingPeriodBudget)}{" "}
+                {t.createModal.leftInline}
               </div>
             ) : null}
           </div>
@@ -565,24 +584,20 @@ export function CreateStreamModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-md border border-[var(--border-hairline)] px-4 py-2 text-[12.5px] font-semibold text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)]"
+              className="rounded-full border border-[var(--border-hairline)] px-4 py-2 text-[12.5px] font-semibold text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)]"
             >
-              Cancel
+              {t.common.cancel}
             </button>
             <button
               type="submit"
-              disabled={
-                submitting ||
-                (tab === "batch" &&
-                  parsedBatch.filter((r) => !r.error).length === 0)
-              }
-              className="rounded-md bg-[var(--accent-cobalt)] px-4 py-2 text-[12.5px] font-semibold text-white hover:bg-[var(--accent-cobalt-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={submitting || (tab === "batch" && validBatchCount === 0)}
+              className="rounded-full bg-[var(--ink-primary)] px-5 py-2 text-[12.5px] font-semibold text-[var(--bg-surface)] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {submitting
-                ? "Building transaction..."
+                ? t.createModal.submitting
                 : tab === "single"
-                  ? "Open stream"
-                  : `Open ${parsedBatch.filter((r) => !r.error).length} batch stream(s)`}
+                  ? t.createModal.submitSingle
+                  : `${t.createModal.submitBatchPrefix} ${validBatchCount} ${t.createModal.submitBatchSuffix}`}
             </button>
           </div>
         </form>

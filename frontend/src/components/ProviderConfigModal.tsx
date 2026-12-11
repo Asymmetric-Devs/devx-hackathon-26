@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { SlidersHorizontal, X } from "lucide-react";
 
+import { useI18n } from "../i18n";
 import type {
   CardanoNetworkName,
   ProviderSettingsConfig,
@@ -20,7 +21,12 @@ export function ProviderConfigModal({
   config,
   onSave,
 }: ProviderConfigModalProps) {
+  const { t } = useI18n();
   const [draft, setDraft] = useState<ProviderSettingsConfig>(config);
+
+  useEffect(() => {
+    if (open) setDraft(config);
+  }, [open, config]);
 
   if (!open) return null;
 
@@ -32,27 +38,27 @@ export function ProviderConfigModal({
       : draft.providerKey.trim().length > 0);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px]">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="provider-modal-title"
-        className="w-full max-w-lg rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] shadow-lg"
+        className="w-full max-w-lg rounded-sm border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-2xl"
       >
         <div className="flex items-center justify-between border-b border-[var(--border-hairline)] px-5 py-4">
           <div className="flex items-center gap-2">
             <SlidersHorizontal className="h-4 w-4 text-[var(--accent-cobalt)]" />
             <h2
               id="provider-modal-title"
-              className="text-[15px] font-semibold text-[var(--ink-primary)]"
+              className="font-display text-[16px] font-bold text-[var(--ink-primary)]"
             >
-              Cardano Network & Provider Key
+              {t.providerModal.title}
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded p-1 text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]"
+            className="rounded-sm p-1 text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -60,15 +66,14 @@ export function ProviderConfigModal({
 
         <div className="space-y-4 p-5 text-[13px]">
           <p className="text-[var(--ink-secondary)]">
-            Provide an external Preprod provider key (Demeter, Blockfrost, or
-            Koios) or point to a local Yaci DevKit indexer. Values can also be
-            set via <code className="font-mono-tabular">frontend/.env.local</code>.
+            {t.providerModal.intro1}{" "}
+            <code className="font-mono-tabular">frontend/.env.local</code>.
           </p>
 
           <div className="grid grid-cols-2 gap-3">
             <label className="block">
               <span className="mb-1 block text-[12px] font-medium text-[var(--ink-secondary)]">
-                Provider
+                {t.providerModal.providerLabel}
               </span>
               <select
                 value={draft.providerType}
@@ -78,7 +83,7 @@ export function ProviderConfigModal({
                     providerType: e.target.value as ProviderType,
                   })
                 }
-                className="w-full rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-[13px]"
+                className="w-full rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-[13px] text-[var(--ink-primary)]"
               >
                 <option value="demeter">Demeter (Blockfrost API)</option>
                 <option value="blockfrost">Blockfrost</option>
@@ -89,7 +94,7 @@ export function ProviderConfigModal({
 
             <label className="block">
               <span className="mb-1 block text-[12px] font-medium text-[var(--ink-secondary)]">
-                Network
+                {t.providerModal.networkLabel}
               </span>
               <select
                 value={draft.network}
@@ -99,7 +104,7 @@ export function ProviderConfigModal({
                     network: e.target.value as CardanoNetworkName,
                   })
                 }
-                className="w-full rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-[13px]"
+                className="w-full rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-[13px] text-[var(--ink-primary)]"
               >
                 <option value="preprod">Cardano Preprod</option>
                 <option value="preview">Cardano Preview</option>
@@ -112,7 +117,7 @@ export function ProviderConfigModal({
           {draft.providerType === "yaci" ? (
             <label className="block">
               <span className="mb-1 block text-[12px] font-medium text-[var(--ink-secondary)]">
-                Local Indexer URL
+                {t.providerModal.indexerUrlLabel}
               </span>
               <input
                 type="text"
@@ -121,13 +126,13 @@ export function ProviderConfigModal({
                   setDraft({ ...draft, indexerUrl: e.target.value })
                 }
                 placeholder="http://localhost:8080/api/v1/"
-                className="font-mono-tabular w-full rounded-md border border-[var(--border-hairline)] px-3 py-2 text-[12.5px]"
+                className="font-mono-tabular w-full rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-[12.5px] text-[var(--ink-primary)]"
               />
             </label>
           ) : (
             <label className="block">
               <span className="mb-1 block text-[12px] font-medium text-[var(--ink-secondary)]">
-                Provider API Key
+                {t.providerModal.apiKeyLabel}
               </span>
               <input
                 type="password"
@@ -135,20 +140,20 @@ export function ProviderConfigModal({
                 onChange={(e) =>
                   setDraft({ ...draft, providerKey: e.target.value })
                 }
-                placeholder="Paste Demeter, Blockfrost, or Koios key"
-                className="font-mono-tabular w-full rounded-md border border-[var(--border-hairline)] px-3 py-2 text-[12.5px]"
+                placeholder={t.providerModal.apiKeyPlaceholder}
+                className="font-mono-tabular w-full rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-[12.5px] text-[var(--ink-primary)]"
               />
             </label>
           )}
 
           <div className="border-t border-[var(--border-hairline)] pt-3">
             <div className="mb-2 text-[12px] font-semibold text-[var(--ink-primary)]">
-              Deployed Settings Reference
+              {t.providerModal.settingsSection}
             </div>
             <div className="space-y-3">
               <label className="block">
                 <span className="mb-1 block text-[12px] font-medium text-[var(--ink-secondary)]">
-                  Settings Policy ID (56 hex chars)
+                  {t.providerModal.policyIdLabel}
                 </span>
                 <input
                   type="text"
@@ -156,13 +161,13 @@ export function ProviderConfigModal({
                   onChange={(e) =>
                     setDraft({ ...draft, settingsPolicyId: e.target.value })
                   }
-                  placeholder="Populated after Preprod deployment"
-                  className="font-mono-tabular w-full rounded-md border border-[var(--border-hairline)] px-3 py-2 text-[12px]"
+                  placeholder={t.providerModal.policyIdPlaceholder}
+                  className="font-mono-tabular w-full rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-[12px] text-[var(--ink-primary)]"
                 />
               </label>
               <label className="block">
                 <span className="mb-1 block text-[12px] font-medium text-[var(--ink-secondary)]">
-                  Settings Script Address
+                  {t.providerModal.addressLabel}
                 </span>
                 <input
                   type="text"
@@ -171,7 +176,7 @@ export function ProviderConfigModal({
                     setDraft({ ...draft, settingsAddress: e.target.value })
                   }
                   placeholder="addr_test1w..."
-                  className="font-mono-tabular w-full rounded-md border border-[var(--border-hairline)] px-3 py-2 text-[12px]"
+                  className="font-mono-tabular w-full rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-[12px] text-[var(--ink-primary)]"
                 />
               </label>
             </div>
@@ -184,9 +189,9 @@ export function ProviderConfigModal({
                 onSave(draft, false);
                 onClose();
               }}
-              className="rounded-md border border-[var(--border-hairline)] px-3.5 py-2 text-[12.5px] font-semibold text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)]"
+              className="rounded-full border border-[var(--border-hairline)] px-4 py-2 text-[12.5px] font-semibold text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)]"
             >
-              Save only
+              {t.providerModal.saveOnly}
             </button>
             <button
               type="button"
@@ -195,9 +200,9 @@ export function ProviderConfigModal({
                 onSave(draft, true);
                 onClose();
               }}
-              className="rounded-md bg-[var(--accent-cobalt)] px-4 py-2 text-[12.5px] font-semibold text-white hover:bg-[var(--accent-cobalt-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-full bg-[var(--ink-primary)] px-4 py-2 text-[12.5px] font-semibold text-[var(--bg-surface)] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              Save and switch to Live
+              {t.providerModal.saveLive}
             </button>
           </div>
         </div>

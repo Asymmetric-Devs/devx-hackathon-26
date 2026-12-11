@@ -4,13 +4,17 @@ import {
   type RunwayPoint,
 } from "devx-hackathon-26-off-chain";
 
+import { useI18n } from "../i18n";
+
 type RunwayChartProps = {
   points: RunwayPoint[];
   runwayDays: number | null;
 };
 
 export function RunwayChart({ points, runwayDays }: RunwayChartProps) {
+  const { t, locale } = useI18n();
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+  const numLocale = locale === "es" ? "es-AR" : "en-US";
 
   const { maxVal, treasuryPath, treasuryArea, outflowPath, width, height, pad } =
     useMemo(() => {
@@ -22,8 +26,10 @@ export function RunwayChart({ points, runwayDays }: RunwayChartProps) {
 
       let max = 1n;
       for (const pt of points) {
-        if (pt.projectedTreasuryLovelace > max) max = pt.projectedTreasuryLovelace;
-        if (pt.cumulativeOutflowLovelace > max) max = pt.cumulativeOutflowLovelace;
+        if (pt.projectedTreasuryLovelace > max)
+          max = pt.projectedTreasuryLovelace;
+        if (pt.cumulativeOutflowLovelace > max)
+          max = pt.cumulativeOutflowLovelace;
       }
       const maxNum = Number(max) / 1_000_000;
       const n = Math.max(1, points.length - 1);
@@ -84,7 +90,7 @@ export function RunwayChart({ points, runwayDays }: RunwayChartProps) {
         viewBox={`0 0 ${width} ${height}`}
         className="h-auto w-full select-none"
         role="img"
-        aria-label="Treasury runway balance vs cumulative payroll outflow chart"
+        aria-label={t.analytics.chartAria}
         onMouseLeave={() => setHoverIdx(null)}
         onMouseMove={(e) => {
           const rect = e.currentTarget.getBoundingClientRect();
@@ -96,29 +102,37 @@ export function RunwayChart({ points, runwayDays }: RunwayChartProps) {
       >
         <defs>
           <linearGradient id="treasuryFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#1D4ED8" stopOpacity="0.14" />
-            <stop offset="100%" stopColor="#1D4ED8" stopOpacity="0.01" />
+            <stop
+              offset="0%"
+              stopColor="var(--accent-cobalt)"
+              stopOpacity="0.18"
+            />
+            <stop
+              offset="100%"
+              stopColor="var(--accent-cobalt)"
+              stopOpacity="0.01"
+            />
           </linearGradient>
         </defs>
 
-        {yTicks.map((t) => {
-          const y = pad.top + innerH * (1 - t);
-          const valAda = maxVal * t;
+        {yTicks.map((tick) => {
+          const y = pad.top + innerH * (1 - tick);
+          const valAda = maxVal * tick;
           return (
-            <g key={t}>
+            <g key={tick}>
               <line
                 x1={pad.left}
                 x2={width - pad.right}
                 y1={y}
                 y2={y}
-                stroke="#E2E8F0"
+                stroke="var(--border-hairline)"
                 strokeWidth="1"
               />
               <text
                 x={pad.left - 8}
                 y={y + 4}
                 textAnchor="end"
-                fill="#64748B"
+                fill="var(--ink-muted)"
                 fontSize="10.5"
                 fontFamily="JetBrains Mono, monospace"
               >
@@ -145,11 +159,11 @@ export function RunwayChart({ points, runwayDays }: RunwayChartProps) {
               x={xOf(idx)}
               y={height - 8}
               textAnchor={anchor}
-              fill="#64748B"
+              fill="var(--ink-muted)"
               fontSize="10.5"
               fontFamily="JetBrains Mono, monospace"
             >
-              Day {pt.dayOffset} ({pt.dateIso.slice(5)})
+              {t.analytics.hoverDay} {pt.dayOffset} ({pt.dateIso.slice(5)})
             </text>
           );
         })}
@@ -158,15 +172,15 @@ export function RunwayChart({ points, runwayDays }: RunwayChartProps) {
         <path
           d={treasuryPath}
           fill="none"
-          stroke="#1D4ED8"
+          stroke="var(--accent-cobalt)"
           strokeWidth="2.25"
           strokeLinejoin="round"
         />
         <path
           d={outflowPath}
           fill="none"
-          stroke="#047857"
-          strokeWidth="1.75"
+          stroke="var(--accent-emerald)"
+          strokeWidth="1.85"
           strokeDasharray="5 4"
           strokeLinejoin="round"
         />
@@ -178,18 +192,24 @@ export function RunwayChart({ points, runwayDays }: RunwayChartProps) {
               x2={xOf(runwayDays)}
               y1={pad.top}
               y2={pad.top + innerH}
-              stroke="#B91C1C"
+              stroke="var(--accent-crimson)"
               strokeWidth="1.25"
               strokeDasharray="3 3"
             />
             <text
-              x={Math.min(xOf(runwayDays) + 6, width - 120)}
+              x={
+                runwayDays > n * 0.68
+                  ? xOf(runwayDays) - 6
+                  : Math.min(xOf(runwayDays) + 6, width - 135)
+              }
               y={pad.top + 14}
-              fill="#B91C1C"
+              textAnchor={runwayDays > n * 0.68 ? "end" : "start"}
+              fill="var(--accent-crimson)"
               fontSize="10.5"
               fontWeight="600"
+              fontFamily="JetBrains Mono, monospace"
             >
-              Depletion: Day {runwayDays}
+              {t.analytics.depletionLabel} {runwayDays}
             </text>
           </g>
         ) : null}
@@ -201,23 +221,23 @@ export function RunwayChart({ points, runwayDays }: RunwayChartProps) {
               x2={xOf(hoverIdx)}
               y1={pad.top}
               y2={pad.top + innerH}
-              stroke="#475569"
+              stroke="var(--ink-muted)"
               strokeWidth="1"
             />
             <circle
               cx={xOf(hoverIdx)}
               cy={yOf(activePoint.projectedTreasuryLovelace)}
               r="4"
-              fill="#1D4ED8"
-              stroke="#FFFFFF"
+              fill="var(--accent-cobalt)"
+              stroke="var(--bg-surface)"
               strokeWidth="1.5"
             />
             <circle
               cx={xOf(hoverIdx)}
               cy={yOf(activePoint.cumulativeOutflowLovelace)}
               r="3.5"
-              fill="#047857"
-              stroke="#FFFFFF"
+              fill="var(--accent-emerald)"
+              stroke="var(--bg-surface)"
               strokeWidth="1.5"
             />
           </g>
@@ -225,26 +245,27 @@ export function RunwayChart({ points, runwayDays }: RunwayChartProps) {
       </svg>
 
       {activePoint ? (
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-3 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3.5 py-2 text-[12px]">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-3 rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3.5 py-2 text-[12px]">
           <span className="font-mono-tabular font-semibold text-[var(--ink-primary)]">
-            Day {activePoint.dayOffset} ({activePoint.dateIso})
+            {t.analytics.hoverDay} {activePoint.dayOffset} (
+            {activePoint.dateIso})
           </span>
           <div className="flex flex-wrap gap-4">
             <span>
-              Projected treasury:{" "}
+              {t.analytics.hoverTreasury}{" "}
               <strong className="font-mono-tabular text-[var(--accent-cobalt)]">
                 {Number(
                   formatLovelaceAsAda(activePoint.projectedTreasuryLovelace),
-                ).toLocaleString("en-US", { maximumFractionDigits: 1 })}{" "}
+                ).toLocaleString(numLocale, { maximumFractionDigits: 1 })}{" "}
                 ADA
               </strong>
             </span>
             <span>
-              Cumulative payroll:{" "}
+              {t.analytics.hoverPayroll}{" "}
               <strong className="font-mono-tabular text-[var(--accent-emerald)]">
                 {Number(
                   formatLovelaceAsAda(activePoint.cumulativeOutflowLovelace),
-                ).toLocaleString("en-US", { maximumFractionDigits: 1 })}{" "}
+                ).toLocaleString(numLocale, { maximumFractionDigits: 1 })}{" "}
                 ADA
               </strong>
             </span>

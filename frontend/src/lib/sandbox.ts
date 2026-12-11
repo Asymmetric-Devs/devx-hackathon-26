@@ -226,6 +226,7 @@ export function createInitialReceipts(nowMs: number): ReceiptRecord[] {
       counterparty: "Lead Protocol Engineer",
       txHash: "7f8b1c4d9a2e6f0132456789abcdef0123456789abcdef0123456789ab123456",
       note: "Partial withdrawal (continuing stream NFT preserved)",
+      noteEs: "Retiro parcial (NFT del stream preservado en bóveda)",
     },
     {
       id: "rcpt-2",
@@ -235,6 +236,7 @@ export function createInitialReceipts(nowMs: number): ReceiptRecord[] {
       counterparty: "Protocol Fee Treasury",
       txHash: "4a9e3c1b7d0f8e2143658709abcdef0123456789abcdef0123456789cd789012",
       note: "FeeReceipt datum bound to Q4 Onboarding Stream (0.40%)",
+      noteEs: "Datum FeeReceipt vinculado a Q4 Onboarding Stream (0,40%)",
     },
     {
       id: "rcpt-3",
@@ -244,6 +246,7 @@ export function createInitialReceipts(nowMs: number): ReceiptRecord[] {
       counterparty: "Acme Cardano Treasury",
       txHash: "9c1f2e3d4b5a69788796a5b4c3d2e1f00123456789abcdef0123456789ef3456",
       note: "SmartWallet Deposit validated on-chain",
+      noteEs: "Depósito en SmartWallet validado on-chain",
     },
   ];
 }

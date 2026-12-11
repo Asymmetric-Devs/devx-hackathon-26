@@ -5,6 +5,7 @@ import {
   formatLovelaceAsAda,
 } from "devx-hackathon-26-off-chain";
 
+import { useI18n } from "../i18n";
 import { formatShortHash } from "../lib/cardano";
 import type { LabeledStream } from "../types";
 
@@ -19,14 +20,18 @@ export function EarlyCancelModal({
   onClose,
   onConfirmCancel,
 }: EarlyCancelModalProps) {
+  const { t, locale } = useI18n();
   const [submitting, setSubmitting] = useState(false);
 
   const split = useMemo(() => {
     if (!stream) return null;
-    // Matches on-chain CancelEarly reading finite validity_range.upper_bound (+2m TTL)
-    const cancelUpperBound = Math.min(Date.now() + 120_000, stream.datum.endTime - 2000);
+    const cancelUpperBound = Math.min(
+      Date.now() + 120_000,
+      stream.datum.endTime - 2000,
+    );
     const currentLovelace = BigInt(
-      stream.utxo.output.amount.find((a) => a.unit === "lovelace")?.quantity ?? "0",
+      stream.utxo.output.amount.find((a) => a.unit === "lovelace")?.quantity ??
+        "0",
     );
     const owedList = computeCancelOwedBundle(
       stream.datum,
@@ -58,79 +63,84 @@ export function EarlyCancelModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px]">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="early-cancel-title"
-        className="w-full max-w-lg rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] shadow-xl"
+        className="w-full max-w-lg rounded-sm border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-2xl"
       >
         <div className="flex items-center justify-between border-b border-[var(--border-hairline)] px-5 py-4">
           <div className="flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 text-[var(--accent-crimson)]" />
             <h2
               id="early-cancel-title"
-              className="text-[15.5px] font-semibold text-[var(--ink-primary)]"
+              className="font-display text-[16px] font-bold text-[var(--ink-primary)]"
             >
-              Confirm early stream cancellation
+              {t.cancelModal.title}
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded p-1 text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]"
+            className="rounded-sm p-1 text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         <div className="space-y-4 p-5 text-[13px]">
-          <div className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3.5 py-2.5">
-            <div className="font-semibold text-[var(--ink-primary)]">
+          <div className="rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3.5 py-2.5">
+            <div className="font-display font-bold text-[var(--ink-primary)]">
               {stream.label}
             </div>
             <div className="font-mono-tabular mt-0.5 text-[11.5px] text-[var(--ink-muted)]">
-              Stream NFT {formatShortHash(stream.datum.streamId, 12, 8)} will be burned (-1)
+              {t.cancelModal.burnPrefix}{" "}
+              {formatShortHash(stream.datum.streamId, 12, 8)}{" "}
+              {t.cancelModal.burnSuffix}
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-md border border-[var(--accent-emerald-border)] bg-[var(--accent-emerald-bg)] p-3.5">
-              <div className="text-[11.5px] font-medium text-[var(--accent-emerald)]">
-                Accrued payout to beneficiary
+            <div className="rounded-sm border border-[var(--accent-emerald-border)] bg-[var(--accent-emerald-bg)] p-3.5">
+              <div className="text-[11.5px] font-semibold text-[var(--accent-emerald)]">
+                {t.cancelModal.accruedTitle}
               </div>
               <div className="font-mono-tabular mt-1 text-[18px] font-semibold text-[var(--ink-primary)]">
                 {formatLovelaceAsAda(split.owedLovelace)} ADA
               </div>
               <div className="mt-1 text-[11px] text-[var(--ink-secondary)]">
                 {split.beforeCliff
-                  ? "Pre-cliff cancellation: 0 ADA accrued"
-                  : "Tagged with CancelPayoutReceipt datum"}
+                  ? t.cancelModal.preCliffNote
+                  : t.cancelModal.receiptNote}
               </div>
             </div>
 
-            <div className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5">
-              <div className="text-[11.5px] font-medium text-[var(--ink-secondary)]">
-                Unearned refund to employer
+            <div className="rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5">
+              <div className="text-[11.5px] font-semibold text-[var(--ink-secondary)]">
+                {t.cancelModal.refundTitle}
               </div>
               <div className="font-mono-tabular mt-1 text-[18px] font-semibold text-[var(--ink-primary)]">
                 {formatLovelaceAsAda(split.employerRefund)} ADA
               </div>
               <div className="mt-1 text-[11px] text-[var(--ink-muted)]">
-                Returned in the same atomic transaction
+                {t.cancelModal.atomicNote}
               </div>
             </div>
           </div>
 
-          <div className="flex items-start gap-2 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3 text-[12px] text-[var(--ink-secondary)]">
+          <div className="flex items-start gap-2 rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 text-[12px] text-[var(--ink-secondary)]">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-emerald)]" />
             <span>
-              <strong>Anti-backdating invariant:</strong> The{" "}
-              <code className="font-mono-tabular">stream_vault</code> validator
-              evaluates accrued wages at the transaction&apos;s finite{" "}
+              <strong>{t.cancelModal.invariantTitle}</strong>{" "}
+              {t.cancelModal.invariantBody1}{" "}
+              <code className="font-mono-tabular">stream_vault</code>{" "}
+              {t.cancelModal.invariantBody2}{" "}
               <code className="font-mono-tabular">upper_bound</code> (
-              {new Date(split.cancelUpperBound).toLocaleTimeString()}), making it
-              impossible to backdate cancellation and underpay earned wages.
+              {new Date(split.cancelUpperBound).toLocaleTimeString(
+                locale === "es" ? "es-AR" : "en-US",
+              )}
+              ){t.cancelModal.invariantBody3}
             </span>
           </div>
 
@@ -138,17 +148,17 @@ export function EarlyCancelModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-md border border-[var(--border-hairline)] px-4 py-2 text-[12.5px] font-semibold text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)]"
+              className="rounded-full border border-[var(--border-hairline)] px-4 py-2 text-[12.5px] font-semibold text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)]"
             >
-              Keep streaming
+              {t.cancelModal.keepStreaming}
             </button>
             <button
               type="button"
               disabled={submitting}
               onClick={handleConfirm}
-              className="rounded-md bg-[var(--accent-crimson)] px-4 py-2 text-[12.5px] font-semibold text-white hover:bg-red-800 disabled:opacity-50"
+              className="rounded-full bg-[var(--accent-crimson)] px-4 py-2 text-[12.5px] font-semibold text-white hover:opacity-90 disabled:opacity-50"
             >
-              {submitting ? "Cancelling..." : "Cancel & settle accrued split"}
+              {submitting ? t.cancelModal.cancelling : t.cancelModal.confirmBtn}
             </button>
           </div>
         </div>
