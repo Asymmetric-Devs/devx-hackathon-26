@@ -1,0 +1,109 @@
+# AgentVault protocol
+
+## Overview
+
+An **owner** puts funds in a **vault** and hands an **agent** (a bot or AI agent
+holding its own key) the right to spend them under hard limits enforced by the
+ledger: a budget per period, a list of allowed recipients and a cap on the
+network fee. Every agent payment also accrues a **protocol fee** that the
+vault must periodically pay to the AgentVault treasury.
+
+A vault is a [contracts-library](https://github.com/input-output-hk/contracts-library)
+**smart wallet** (v0.2.0). AgentVault adds one validator of its own,
+`protocol_fee`, and composes it with four library pieces:
+
+| Piece | Source | Role |
+|---|---|---|
+| `smart_wallet` | library | Holds the funds; spends need the agent's signature and every delegated script. |
+| `settings` | library | Holds the vault's signer config `{ members: [agent], threshold: 1 }`. |
+| `lovelace_spending_period_limit` | library | Budget: at most `max_spend` lovelace per `interval`. |
+| `full_recipient_allow_list` | library | Payouts only to allowed addresses (the treasury is always allowed). |
+| `fee_cap` | library | The network fee of a spend is at most `max_fee`. |
+| `protocol_fee` | **AgentVault** | Accrues `fee_bps` of every payout and forces settlement to the treasury. |
+
+## Actors
+
+| Actor | Role |
+|---|---|
+| Owner | Wallet `admin`. Creates, reconfigures and closes the vault; owns the vault's Settings instance. |
+| Agent | The only Settings member. Signs every `Spend`. |
+| Treasury | AgentVault's payment credential; receives protocol fees. |
+
+## Validator: `protocol_fee` (withdraw-0 spender)
+
+### Parameters
+
+| Name | Type | Meaning |
+|---|---|---|
+| `wallet` | `Credential` | The vault's payment credential (`Script(wallet_hash)`). |
+| `wallet_token_name` | `AssetName` | The vault NFT's asset name. |
+| `treasury` | `Credential` | Payment credential that receives fees. |
+| `fee_bps` | `Int` | Fee rate in basis points, `1..=1000`. |
+| `max_accrued` | `Lovelace` | Unpaid fee above which spends are blocked until settled; `> 0`. |
+
+### State
+
+Its entry in the wallet datum's `spenders` map is an `Int`: `accrued`, the
+unpaid protocol fee in lovelace. It starts at `0`.
+
+### Rules
+
+**`publish` / `RegisterCredential`**: parameters are valid (`1 <= fee_bps <= 1000`,
+`max_accrued > 0`) and the initial state in the NFT-bearing wallet output is `0`.
+
+**`publish` / `UnregisterCredential`**: accepted only when the script is leaving
+the wallet, or is re-registered in the same transaction (library rule
+`reference_publish`).
+
+**`withdraw`** (runs on every `Spend`):
+
+1. `paid` = lovelace in outputs whose payment credential is `treasury` **and**
+   whose inline datum is the vault's `wallet_hash` (the tag).
+2. `outflow` = lovelace on NFT-bearing wallet inputs minus lovelace on
+   NFT-bearing wallet outputs.
+3. `base` = `max(0, outflow - paid)`.
+4. `charge` = `ceil(base * fee_bps / 10_000)`.
+5. `new = accrued_in + charge - paid` where `accrued_in` is read from the wallet
+   input datum.
+6. The wallet output datum must hold exactly `new`, and `0 <= new <= max_accrued`.
+
+So the agent can make small payments while the fee accrues, and once the
+unpaid fee would pass `max_accrued` the next payment must include a tagged
+treasury output that settles it.
+
+### Why the tag
+
+Several vaults can be spent in one transaction. Without the tag, one treasury
+output could be counted by every vault's `protocol_fee` (double satisfaction).
+With it, each instance counts only outputs tagged with its own vault hash, and
+the vault hash is unique per vault (one-shot seed).
+
+## Transactions
+
+All are built with the library's MeshJS parts.
+
+| Action | Signed by | What happens |
+|---|---|---|
+| Create vault | Owner | Launch the vault's Settings (`members: [agent]`), mint the vault NFT, register the four spender scripts, fund the vault, send the agent a small ADA float for fees and collateral. |
+| Deposit | Anyone | Add funds (no depositor scripts: deposits are open). |
+| Agent payment | Agent | `Spend`: one payout to an allowed recipient; every spender runs; when needed, a tagged treasury output settles accrued fees. |
+| Revoke agent | Owner | Settings `propose` + `apply` replacing the member with the owner's key. Takes effect after `apply_delay`. |
+| Close (kill switch) | Owner | `Close`: burn the NFT, unregister the scripts, return all funds to the owner. Immediate. |
+
+## Invariants
+
+- **I1** An agent spend that breaks any rule (budget, recipient, fee cap,
+  protocol fee) fails phase-2 validation: no funds move.
+- **I2** The owner can always recover the funds in one transaction (`Close`).
+- **I3** The accrued fee never exceeds `max_accrued` and never goes negative.
+- **I4** A treasury output can settle the fee of at most one vault.
+- **I5** The agent cannot change the vault's rules: only the owner
+  (`UpdatePermissions`, `Close`, Settings) can.
+
+## Known limits
+
+- Budgets count lovelace only. Vaults hold ADA only in this version.
+- A vault is one UTxO: one agent payment per block.
+- Each spender script takes a refundable stake-registration deposit (returned
+  on `Close`).
+- The library is v0.2.0, pre-release and not audited.
