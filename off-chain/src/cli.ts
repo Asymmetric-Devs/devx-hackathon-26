@@ -1,6 +1,8 @@
 import type { BuiltTx, MeshWallet } from "@meshsdk/core";
 
 import { hasBundledBlueprint } from "./blueprint.js";
+import { runDemo } from "./demo.js";
+import { parseDemoArgs } from "./demo-plan.js";
 import {
   type ChainProvider,
   createProvider,
@@ -41,6 +43,7 @@ import {
 //   npx tsx src/cli.ts vault-create [key=value ...]
 //   npx tsx src/cli.ts vault-deposit <lovelace>
 //   npx tsx src/cli.ts agent-pay <address> <lovelace>
+//   npx tsx src/cli.ts agent-demo [steps=4] [interval=30000] [attack-at=3] [--overspend]
 //   npx tsx src/cli.ts vault-publish-refs
 //   npx tsx src/cli.ts vault-status
 //   npx tsx src/cli.ts vault-revoke
@@ -240,6 +243,29 @@ async function agentPay(recipient: string, amount: string): Promise<void> {
   console.log(`  accrued fee now ${nextState.accrued} lovelace`);
 }
 
+/** The demo agent: honest purchases plus one simulated compromise (agent key only). */
+async function agentDemo(args: string[]): Promise<void> {
+  const options = parseDemoArgs(args);
+  const ctx = await connect("agent");
+  const deployment = requireDeployment();
+  const { MeshWallet } = await import("@meshsdk/core");
+  // a fresh, never-funded address for the "attacker"
+  const attacker = new MeshWallet({
+    networkId: ctx.env.networkId,
+    fetcher: ctx.provider,
+    submitter: ctx.provider,
+    key: { type: "mnemonic", words: MeshWallet.brew() as string[] },
+  });
+  await attacker.init();
+  await runDemo(options, {
+    input: ctx.input,
+    provider: ctx.provider,
+    deployment,
+    explorerNetwork: ctx.env.provider.kind === "yaci" ? undefined : ctx.env.network,
+    attackerAddress: await attacker.getChangeAddress(),
+  });
+}
+
 async function vaultStatus(): Promise<void> {
   const deployment = requireDeployment();
   const env = requireEnv();
@@ -295,6 +321,9 @@ async function main(): Promise<void> {
       if (args.length < 2) throw new Error("usage: agent-pay <address> <lovelace>");
       await agentPay(args[0]!, args[1]!);
       break;
+    case "agent-demo":
+      await agentDemo(args);
+      break;
     case "vault-publish-refs":
       await vaultPublishRefs();
       break;
@@ -310,7 +339,7 @@ async function main(): Promise<void> {
     default:
       throw new Error(
         `Unknown command "${command}". Use: status | vault-create | vault-deposit | ` +
-          "agent-pay | vault-publish-refs | vault-status | vault-revoke | vault-close",
+          "agent-pay | agent-demo | vault-publish-refs | vault-status | vault-revoke | vault-close",
       );
   }
 }

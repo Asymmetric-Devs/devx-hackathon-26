@@ -42,6 +42,11 @@ test-integration:
     @echo '{{BOLD + CYAN}}▶ devnet · integration test · Yaci DevKit{{NORMAL}}'
     @just -f devnet/Justfile test
 
+# --- Demo ---
+# The demo agent against the vault in off-chain/vault.json (options: steps=4 interval=30000 attack-at=3 --overspend)
+agent-demo *args:
+    @just -f off-chain/Justfile agent-demo {{args}}
+
 # --- Aggregate tasks ---
 build: build-on-chain build-off-chain build-frontend
     @echo '{{BOLD + GREEN}}✓ Build complete{{NORMAL}}'

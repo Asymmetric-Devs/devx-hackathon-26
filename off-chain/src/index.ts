@@ -9,3 +9,5 @@
 // bundle.
 export * from "./blueprint.js";
 export * from "./vault.js";
+export * from "./reasons.js";
+export * from "./demo-plan.js";
