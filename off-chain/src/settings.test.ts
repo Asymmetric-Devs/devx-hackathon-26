@@ -7,9 +7,9 @@ import {
   protocolSettingsData,
   type SettingsDeployment,
   settingsRefFor,
+  type StreamProtocolParams,
 } from "./settings.js";
 
-// Offline: Settings script derivation and datum encoding are pure.
 const DEPLOYMENT: SettingsDeployment = {
   seedUtxo: {
     txHash: "0000000000000000000000000000000000000000000000000000000000000000",
@@ -19,11 +19,31 @@ const DEPLOYMENT: SettingsDeployment = {
   applyDelay: 0,
 };
 
+const PARAMS_KEY: StreamProtocolParams = {
+  pauseProtocol: false,
+  feeBps: 40,
+  minFeeLovelace: 1_500_000n,
+  treasuryCredential: {
+    kind: "key",
+    hash: "cccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+  },
+};
+
+const PARAMS_SCRIPT: StreamProtocolParams = {
+  pauseProtocol: true,
+  feeBps: 100,
+  minFeeLovelace: 2_000_000n,
+  treasuryCredential: {
+    kind: "script",
+    hash: "dddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+  },
+};
+
 describe("ProtocolSettings off-chain", () => {
   it("derives the settings NFT and address from a deployment", () => {
     const ref = settingsRefFor(DEPLOYMENT, 0);
     expect(ref.policyId).toMatch(/^[0-9a-f]{56}$/);
-    expect(ref.tokenName).toBe("73657474696e6773"); // "settings"
+    expect(ref.tokenName).toBe("73657474696e6773");
     expect(ref.address.startsWith("addr_test")).toBe(true);
   });
 
@@ -34,34 +54,41 @@ describe("ProtocolSettings off-chain", () => {
     );
   });
 
-  it.each([true, false])("round-trips pause_protocol = %s through the datum", (paused) => {
+  it("round-trips StreamProtocolParams with key and script treasury credentials", () => {
     const cbor = serializeData(
       settingsDatumToData({
-        current: protocolSettingsData(paused),
-        next: protocolSettingsData(!paused),
+        current: protocolSettingsData(PARAMS_KEY),
+        next: protocolSettingsData(PARAMS_SCRIPT),
         nextApply: 1_700_000_000_000,
       }),
       "Mesh",
     );
     expect(decodeSettings(cbor).state).toEqual({
-      paused,
-      pending: { paused: !paused, applyAfter: 1_700_000_000_000 },
+      current: PARAMS_KEY,
+      pending: { params: PARAMS_SCRIPT, applyAfter: 1_700_000_000_000 },
     });
   });
 
   it("decodes a datum with no pending proposal", () => {
     const cbor = serializeData(
       settingsDatumToData({
-        current: protocolSettingsData(false),
+        current: protocolSettingsData(PARAMS_KEY),
         next: null,
         nextApply: null,
       }),
       "Mesh",
     );
-    expect(decodeSettings(cbor).state).toEqual({ paused: false, pending: null });
+    expect(decodeSettings(cbor).state).toEqual({
+      current: PARAMS_KEY,
+      pending: null,
+    });
   });
 
-  it("rejects a value that is not a ProtocolSettings record", () => {
+  it("rejects out-of-range feeBps and malformed datums", () => {
+    expect(() =>
+      protocolSettingsData({ ...PARAMS_KEY, feeBps: 1001 }),
+    ).toThrow(/feeBps/);
+
     const cbor = serializeData(
       settingsDatumToData({ current: mConStr0([5]), next: null, nextApply: null }),
       "Mesh",

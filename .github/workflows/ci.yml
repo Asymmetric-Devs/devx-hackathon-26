@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "spike/**"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install just
+        uses: extractions/setup-just@v2
+
+      - name: Install Aiken v1.1.24
+        run: |
+          npm install -g @aiken-lang/aikup
+          aikup install v1.1.24
+          echo "$HOME/.aiken/bin" >> "$GITHUB_PATH"
+
+      - name: Install Yaci DevKit 0.12
+        run: npm install -g @bloxbean/yaci-devkit@0.12
+
+      - name: Build all components
+        run: just build
+
+      - name: Run full test suite with Yaci DevKit
+        env:
+          CARDANO_INIT_REQUIRE_DEVNET: "1"
+        run: just test

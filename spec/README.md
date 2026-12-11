@@ -21,5 +21,5 @@ against: if the code and the spec disagree, one of them is wrong.
 
 ## Documents
 
-- [`giftcard.md`](giftcard.md): the gift-card example protocol shipped with the
-  generated project. Replace it with your own protocol's spec.
+- [`cardanostream.md`](cardanostream.md): CardanoStream continuous token streaming
+  and corporate payroll treasury specification.
