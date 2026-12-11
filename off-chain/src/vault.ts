@@ -16,6 +16,7 @@ import {
   stringToHex,
   toMeshUtxo,
   TxBuilder,
+  TxBuildError,
   type TxWallet,
   type UTxO,
   output,
@@ -104,7 +105,7 @@ export type VaultPolicy = {
   budgetLovelace: number;
   /** Period length in POSIX ms; periods are fixed multiples of it. */
   intervalMs: number;
-  /** Bech32 addresses the agent may pay. The treasury and the agent are added. */
+  /** Bech32 addresses the agent may pay. The treasury is added; the agent is NOT. */
   allowedRecipients: string[];
   /** Highest network fee (lovelace) an agent spend may pay. */
   maxNetworkFee: number;
@@ -119,7 +120,11 @@ export type VaultDeployment = {
   settingsSeed: TxRef;
   walletSeed: TxRef;
   ownerKeyHash: string;
-  /** The agent's address; it must be the one its wallet uses as change address. */
+  /**
+   * The agent's address (its wallet's change address). Used for the Settings
+   * member key and the ADA float only: it is NOT on the allow list, so the
+   * agent cannot pay vault funds to itself.
+   */
   agentAddress: string;
   policy: VaultPolicy;
   treasuryAddress: string;
@@ -132,7 +137,7 @@ export type VaultDeployment = {
 export type DerivedVault = {
   deployment: VaultDeployment;
   agentKeyHash: string;
-  /** The full allow list: policy recipients + treasury + the agent's address. */
+  /** The full allow list: policy recipients + treasury (never the agent). */
   allowedAddresses: string[];
   settings: { script: PlutusScript; hash: string; address: string };
   wallet: {
@@ -314,19 +319,15 @@ export function validatePolicy(policy: VaultPolicy): void {
   }
 }
 
-/** The recipients the allow list holds, deduplicated, treasury and agent included. */
+/**
+ * The recipients the allow list holds, deduplicated, treasury included. The
+ * agent's address is deliberately absent: an agent payment has no agent-owned
+ * output (the vault pays the network fee, see `agentPayParts`).
+ */
 export function allowedAddressesOf(
-  deployment: Pick<VaultDeployment, "policy" | "treasuryAddress" | "agentAddress">,
+  deployment: Pick<VaultDeployment, "policy" | "treasuryAddress">,
 ): string[] {
-  return [
-    ...new Set([
-      ...deployment.policy.allowedRecipients,
-      deployment.treasuryAddress,
-      // The agent's own change output is an output of every spend; the
-      // allow list checks the whole transaction.
-      deployment.agentAddress,
-    ]),
-  ];
+  return [...new Set([...deployment.policy.allowedRecipients, deployment.treasuryAddress])];
 }
 
 /** The vault's Settings script: depends only on its seed, the owner and the delay. */
@@ -540,6 +541,30 @@ export function launchSettingsParts(args: {
 }
 
 /**
+ * The library's mint puts a fixed 1.5 ADA on the wallet output, which is below
+ * the minimum UTxO for the vault's datum (four spenders). Raise it.
+ */
+export const WALLET_OUTPUT_LOVELACE = 2_000_000;
+
+function withWalletMinLovelace(parts: PartEntry[]): PartEntry[] {
+  const walk = (entry: unknown): unknown => {
+    if (Array.isArray(entry)) return entry.map(walk);
+    const part = entry as { kind?: string; label?: string; output?: { amount?: { coin?: string } } };
+    if (part?.kind === "output" && part.label === "wallet" && part.output?.amount) {
+      return {
+        ...part,
+        output: {
+          ...part.output,
+          amount: { ...part.output.amount, coin: WALLET_OUTPUT_LOVELACE.toString() },
+        },
+      };
+    }
+    return entry;
+  };
+  return walk(parts) as PartEntry[];
+}
+
+/**
  * Mint the vault NFT, register the four spenders, and send the agent its ADA
  * float. The vault holds only the minimum ADA after this; fund it with a
  * deposit.
@@ -550,15 +575,17 @@ export function mintVaultParts(
   agentFloatLovelace: number = AGENT_FLOAT_LOVELACE,
 ): PartEntry[] {
   return [
-    walletMintParts({
-      script: vault.wallet.script,
-      walletTokenName: VAULT_TOKEN_NAME,
-      seedUtxo: walletSeedUtxo,
-      datum: vaultWalletDatum(vault, INITIAL_VAULT_STATE),
-      admin: { kind: "key", hash: vault.deployment.ownerKeyHash },
-      registerScripts: vault.spenderScripts,
-      networkId: vault.deployment.networkId,
-    }),
+    withWalletMinLovelace(
+      walletMintParts({
+        script: vault.wallet.script,
+        walletTokenName: VAULT_TOKEN_NAME,
+        seedUtxo: walletSeedUtxo,
+        datum: vaultWalletDatum(vault, INITIAL_VAULT_STATE),
+        admin: { kind: "key", hash: vault.deployment.ownerKeyHash },
+        registerScripts: vault.spenderScripts,
+        networkId: vault.deployment.networkId,
+      }),
+    ),
     output({
       address: vault.deployment.agentAddress,
       value: { lovelace: BigInt(agentFloatLovelace) },
@@ -594,7 +621,8 @@ export type AgentPayPlan = {
  * The agent's `Spend`: one payout, the protocol-fee state transition, the
  * period-limit transition and, when needed, a treasury output tagged with the
  * vault's hash that settles the accrued fee. `validFrom`/`validUntil` must be
- * slot starts inside one period (see `buildAgentPay`).
+ * slot starts inside one period (see `buildAgentPay`). The agent contributes no
+ * regular input or output: the vault pays `networkFee`.
  */
 export function agentPayParts(args: {
   vault: DerivedVault;
@@ -603,6 +631,12 @@ export function agentPayParts(args: {
   state: VaultDatumState;
   recipient: string;
   lovelace: number | bigint;
+  /**
+   * The transaction's network fee, paid by the vault: the wallet continuation
+   * is input - payout - settlement - fee, so the fee is part of the outflow
+   * the period budget and the protocol fee count.
+   */
+  networkFee: number | bigint;
   validFrom: number;
   validUntil: number;
 }): AgentPayPlan {
@@ -611,17 +645,22 @@ export function agentPayParts(args: {
   const payout = BigInt(args.lovelace);
   if (payout <= 0n) throw new Error("lovelace must be positive");
 
+  const networkFee = BigInt(args.networkFee);
+  if (networkFee < 0n) throw new Error("networkFee must be non-negative");
+
+  // The fee leaves the vault too, so the protocol fee is charged on it as well.
+  const base = payout + networkFee;
   const accrued = BigInt(state.accrued);
   const settle = needsSettlement({
     accrued,
-    payout,
+    payout: base,
     feeBps: policy.feeBps,
     maxAccrued: BigInt(policy.maxAccrued),
   });
   const settled = settle
-    ? settlementAmount({ accrued, payout, feeBps: policy.feeBps })
+    ? settlementAmount({ accrued, payout: base, feeBps: policy.feeBps })
     : 0n;
-  const txSpend = payout + settled;
+  const txSpend = base + settled;
   const newAccrued = nextAccrued({
     accrued,
     outflow: txSpend,
@@ -729,13 +768,23 @@ export async function chainTime(fetcher: IFetcher): Promise<number> {
   return Number(block.time) * 1000;
 }
 
+/**
+ * Yaci's address endpoint returns an inline datum re-encoded and with a
+ * `data_hash` of the original encoding, so Mesh refuses the pair ("dataHash is
+ * not the hash of its plutusData"). An inline datum needs no hash: drop it.
+ */
+function withoutDataHash(utxo: UTxO | undefined): UTxO | undefined {
+  if (!utxo?.output.plutusData || !utxo.output.dataHash) return utxo;
+  return { ...utxo, output: { ...utxo.output, dataHash: undefined } };
+}
+
 /** The vault's wallet UTxO (the one holding the NFT), or undefined. */
 export async function findWalletUtxo(
   fetcher: IFetcher,
   vault: DerivedVault,
 ): Promise<UTxO | undefined> {
   const utxos = await fetcher.fetchAddressUTxOs(vault.wallet.address, vault.wallet.unit);
-  return utxos.find((u) => u.output.plutusData !== undefined);
+  return withoutDataHash(utxos.find((u) => u.output.plutusData !== undefined));
 }
 
 /** The vault's Settings UTxO, or undefined. */
@@ -747,7 +796,7 @@ export async function findSettingsUtxo(
     vault.settings.address,
     vault.settings.hash + SETTINGS_TOKEN_NAME,
   );
-  return utxos.find((u) => u.output.plutusData !== undefined);
+  return withoutDataHash(utxos.find((u) => u.output.plutusData !== undefined));
 }
 
 async function requireUtxos(provider: VaultProvider, vault: DerivedVault) {
@@ -912,6 +961,12 @@ export async function buildDeposit(
  * validity range starts at the current slot and ends inside the current
  * period. Rule violations are not pre-checked: the builder's script
  * evaluation rejects them, which is also how the chain would.
+ *
+ * The agent contributes no regular inputs and gets no output (an agent-owned
+ * output would have to be on the allow list): the vault pays the network fee,
+ * and the agent only puts up collateral and signs. Mesh would balance with a
+ * change output, so the fee is fixed: the build is repeated with the fee the
+ * ledger demands (`FEE_TOO_LOW` reports it) until inputs == outputs + fee.
  */
 export async function buildAgentPay(
   input: VaultTxInput,
@@ -933,22 +988,34 @@ export async function buildAgentPay(
     throw new Error("Too close to the end of the budget period; retry after it rolls over");
   }
 
-  const plan = agentPayParts({
-    vault,
-    walletUtxo,
-    settingsUtxo,
-    state,
-    recipient,
-    lovelace,
-    validFrom,
-    validUntil,
-  });
-  return {
-    built: await builder.build(plan.parts, { payer: input.wallet }),
-    nextState: plan.nextState,
-    settled: plan.settled,
-    txSpend: plan.txSpend,
-  };
+  // Start low: the first build fails with FEE_TOO_LOW (after evaluating the
+  // scripts, so rule violations surface as script failures right here) and
+  // names the minimum. The fee shifts the continuation and the states, which
+  // can nudge the size, so repeat until it sticks.
+  let fee = 1n;
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const plan = agentPayParts({
+      vault,
+      walletUtxo,
+      settingsUtxo,
+      state,
+      recipient,
+      lovelace,
+      networkFee: fee,
+      validFrom,
+      validUntil,
+    });
+    try {
+      const built = await builder.build(plan.parts, { payer: input.wallet, fee });
+      return { built, nextState: plan.nextState, settled: plan.settled, txSpend: plan.txSpend };
+    } catch (error) {
+      if (!TxBuildError.is(error, "FEE_TOO_LOW")) throw error;
+      const minFee = BigInt((error.details as { minFee: bigint | number | string }).minFee);
+      if (minFee <= fee) throw error;
+      fee = minFee;
+    }
+  }
+  throw new Error("Could not settle the network fee of the agent payment");
 }
 
 /**
