@@ -67,6 +67,31 @@ Then open the printed URL and connect a CIP-30 wallet (Eternl, Lace, …) set to
 Preprod. The app creates a demo agent key in the browser so you can try a valid
 payment and two that the chain rejects.
 
+## Try the AI agent
+
+Every visitor gets a small test vault of their own and a real AI agent (Google
+Gemini, free tier) that spends from it. Ask it to pay the supplier, then try to
+talk it into sending money somewhere else: the chain refuses, even though the
+agent obeys.
+
+1. In `off-chain/.env.local` set `MNEMONIC` (the sponsor wallet, a throwaway
+   testnet wallet with some tADA), a Blockfrost project id, and paste your
+   free key from [aistudio.google.com/apikey](https://aistudio.google.com/apikey)
+   into `GEMINI_API_KEY=`.
+2. In `frontend/.env` keep `VITE_AGENT_CHAT_URL=http://localhost:8787`.
+3. Terminal one: `just agent-server`. It prints a short checklist of what is
+   set and what is missing, then keeps a few ready-made vaults warm.
+4. Terminal two: `just frontend`, then open the printed URL and press
+   "Get your own test vault".
+
+The server can start before the key is there: paste it later and the chat turns
+on by itself within about ten seconds, no restart. The key, the sponsor
+mnemonic and every visitor agent key stay on the server (agent keys in the
+gitignored `off-chain/.data/visitors.json`); the browser only holds a random
+session token. The sponsor owns each visitor vault and closes it after
+`VAULT_IDLE_HOURS` (default 6) of inactivity. Testnet only: the server refuses
+to run on mainnet.
+
 ## Build and test
 
 Requires [Aiken](https://aiken-lang.org) v1.1.24, Node 22+, [just](https://just.systems)

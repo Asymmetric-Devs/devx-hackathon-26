@@ -134,6 +134,17 @@ them later (`just vault-publish-refs` in `off-chain/`).
 - Frontend views: Create vault, Dashboard (balance, period budget, accrued fee),
   Owner controls (deposit, revoke, close) and the Agent simulator (pays as the
   demo agent whose key the browser keeps).
+- **AI agent chat** (`off-chain/src/chat/`, `just agent-server`, Node only). A
+  `node:http` server (`POST /session`, `GET /session/:token`, `POST /chat`,
+  `GET /health`) lets a browser talk to a Gemini agent (`@google/genai`, own
+  tool loop, `pay` and `vault_status` tools). Each visitor gets a vault of
+  their own from a warm pool: a sponsor wallet (the owner `MNEMONIC`, testnet
+  only) creates the vault, owns it, and generates a fresh agent key that stays
+  server-side; the browser holds only a session token. The agent obeys any
+  request, so the vault's rules are the only defence: a payment the rules
+  reject is reported as blocked and no money moves. Idle vaults are closed by
+  the sponsor (`buildClose`). Limits: per-IP sessions and chats, a cap on live
+  vaults and on accepted payments per hour, one payment at a time per vault.
 - Creation sends the agent a 10 ADA float: the agent pays no fee (the vault does)
   but must put up a collateral UTxO for every script transaction.
 - Policy checks refuse an allow list that contains the agent's own address.
