@@ -1,0 +1,19 @@
+default:
+    @just --list
+
+install:
+    @[ -d node_modules ] || npm install
+
+build: install
+    npm run build
+
+test: install
+    npm run typecheck
+    npm test
+
+dev: install
+    @[ -f .env ] || cp .env.example .env
+    npm run dev
+
+clean:
+    rm -rf dist node_modules
