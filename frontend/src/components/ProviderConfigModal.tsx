@@ -43,11 +43,11 @@ export function ProviderConfigModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="provider-modal-title"
-        className="w-full max-w-lg rounded-sm border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-2xl"
+        className="w-full max-w-lg border border-[var(--ink-primary)] bg-[var(--bg-surface)] text-[var(--ink-primary)]"
       >
         <div className="flex items-center justify-between border-b border-[var(--border-hairline)] px-5 py-4">
           <div className="flex items-center gap-2">
-            <SlidersHorizontal className="h-4 w-4 text-[var(--accent-cobalt)]" />
+            <SlidersHorizontal className="h-4 w-4 text-[var(--accent-chrono)]" />
             <h2
               id="provider-modal-title"
               className="font-display text-[16px] font-bold text-[var(--ink-primary)]"
@@ -189,7 +189,7 @@ export function ProviderConfigModal({
                 onSave(draft, false);
                 onClose();
               }}
-              className="rounded-full border border-[var(--border-hairline)] px-4 py-2 text-[12.5px] font-semibold text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)]"
+              className="border border-[var(--border-hairline)] px-4 py-2 font-mono-tabular text-[11.5px] font-semibold text-[var(--ink-secondary)] uppercase hover:border-[var(--ink-primary)]"
             >
               {t.providerModal.saveOnly}
             </button>
@@ -200,7 +200,7 @@ export function ProviderConfigModal({
                 onSave(draft, true);
                 onClose();
               }}
-              className="rounded-full bg-[var(--ink-primary)] px-4 py-2 text-[12.5px] font-semibold text-[var(--bg-surface)] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+              className="border border-[var(--accent-chrono)] bg-[var(--accent-chrono)] px-4 py-2 font-mono-tabular text-[11.5px] font-semibold text-white uppercase hover:bg-[var(--accent-chrono-hover)] disabled:cursor-not-allowed disabled:opacity-40"
             >
               {t.providerModal.saveLive}
             </button>

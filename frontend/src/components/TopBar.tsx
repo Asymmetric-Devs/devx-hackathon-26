@@ -50,13 +50,13 @@ export function TopBar({
   );
 
   return (
-    <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 px-5 py-3 backdrop-blur-sm">
-      <div className="flex flex-wrap items-center gap-2.5 text-[12px]">
-        <div className="inline-flex rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-0.5">
+    <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--ink-primary)] bg-[var(--bg-surface)] px-5 py-3">
+      <div className="flex flex-wrap items-center gap-2.5 text-[11.5px]">
+        <div className="inline-flex border border-[var(--border-hairline)] bg-[var(--bg-canvas)] font-mono-tabular">
           <button
             type="button"
             onClick={() => onToggleMode("sandbox")}
-            className={`rounded-full px-3 py-1 text-[11.5px] font-semibold transition-colors ${
+            className={`px-3 py-1 text-[11px] font-semibold uppercase transition-colors ${
               mode === "sandbox"
                 ? "bg-[var(--ink-primary)] text-[var(--bg-surface)]"
                 : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
@@ -69,9 +69,9 @@ export function TopBar({
             onClick={() =>
               canUseLive ? onToggleMode("live") : onOpenProviderModal()
             }
-            className={`rounded-full px-3 py-1 text-[11.5px] font-semibold transition-colors ${
+            className={`border-l border-[var(--border-hairline)] px-3 py-1 text-[11px] font-semibold uppercase transition-colors ${
               mode === "live"
-                ? "bg-[var(--accent-cobalt)] text-white"
+                ? "bg-[var(--accent-chrono)] text-white"
                 : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
             }`}
           >
@@ -94,13 +94,13 @@ export function TopBar({
         <span className="hidden h-4 w-px bg-[var(--border-hairline)] sm:inline-block" />
 
         {protocolParams.pauseProtocol ? (
-          <span className="inline-flex items-center gap-1.5 rounded-sm border border-[var(--accent-amber-border)] bg-[var(--accent-amber-bg)] px-2 py-0.5 font-mono-tabular text-[11px] font-semibold text-[var(--accent-amber)]">
+          <span className="inline-flex items-center gap-1.5 border border-[var(--accent-amber-border)] bg-[var(--accent-amber-bg)] px-2 py-0.5 font-mono-tabular text-[10.5px] font-semibold text-[var(--accent-amber)] uppercase">
             <PauseCircle className="h-3.5 w-3.5" />
             {t.topbar.opensPaused}
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1.5 rounded-sm border border-[var(--accent-emerald-border)] bg-[var(--accent-emerald-bg)] px-2 py-0.5 font-mono-tabular text-[11px] font-semibold text-[var(--accent-emerald)]">
-            <span className="live-dot h-1.5 w-1.5 rounded-full bg-[var(--accent-emerald)]" />
+          <span className="inline-flex items-center gap-1.5 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2 py-0.5 font-mono-tabular text-[10.5px] font-semibold text-[var(--ink-primary)] uppercase">
+            <span className="live-dot h-1.5 w-1.5 rounded-full bg-[var(--accent-chrono)]" />
             {t.topbar.settingsLive}
           </span>
         )}
@@ -109,7 +109,7 @@ export function TopBar({
           <button
             type="button"
             onClick={onToggleSandboxPause}
-            className="inline-flex items-center gap-1 rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2 py-0.5 font-mono-tabular text-[11px] font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
+            className="inline-flex items-center gap-1 border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono-tabular text-[10.5px] font-semibold text-[var(--ink-secondary)] uppercase transition-colors hover:border-[var(--ink-primary)] hover:text-[var(--ink-primary)]"
             title={t.topbar.pauseTooltip}
           >
             {protocolParams.pauseProtocol ? (
@@ -135,7 +135,7 @@ export function TopBar({
             type="button"
             onClick={onRefreshLive}
             disabled={isSyncing}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 text-[12px] font-semibold text-[var(--ink-secondary)] hover:border-[var(--border-strong)] disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1.5 font-mono-tabular text-[11px] font-semibold text-[var(--ink-secondary)] uppercase hover:border-[var(--ink-primary)] disabled:opacity-50"
           >
             <RefreshCw
               className={`h-3.5 w-3.5 ${isSyncing ? "animate-spin" : ""}`}
@@ -147,7 +147,7 @@ export function TopBar({
         <button
           type="button"
           onClick={onOpenProviderModal}
-          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 text-[12px] font-semibold text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
+          className="inline-flex items-center gap-1.5 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1.5 font-mono-tabular text-[11px] font-semibold text-[var(--ink-secondary)] uppercase transition-colors hover:border-[var(--ink-primary)] hover:text-[var(--ink-primary)]"
         >
           <SlidersHorizontal className="h-3.5 w-3.5" />
           {t.common.preprodKey}
@@ -156,15 +156,15 @@ export function TopBar({
         <button
           type="button"
           onClick={onOpenWalletModal}
-          className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[12px] font-semibold transition-opacity ${
+          className={`inline-flex items-center gap-2 border px-3 py-1.5 font-mono-tabular text-[11px] font-semibold uppercase transition-colors ${
             wallet
-              ? "border border-[var(--border-strong)] bg-[var(--bg-subtle)] text-[var(--ink-primary)] hover:opacity-90"
-              : "bg-[var(--ink-primary)] text-[var(--bg-surface)] hover:opacity-90"
+              ? "border-[var(--ink-primary)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
+              : "border-[var(--accent-chrono)] bg-[var(--accent-chrono)] text-white hover:bg-[var(--accent-chrono-hover)]"
           }`}
         >
           <Wallet className="h-3.5 w-3.5" />
           {wallet ? (
-            <span className="font-mono-tabular">
+            <span>
               {formatShortHash(wallet.address, 8, 5)} ·{" "}
               {Number(
                 formatLovelaceAsAda(wallet.balanceLovelace),

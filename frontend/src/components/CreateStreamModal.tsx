@@ -250,7 +250,7 @@ export function CreateStreamModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="create-stream-title"
-        className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-sm border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-2xl"
+        className="max-h-[92vh] w-full max-w-2xl overflow-y-auto border border-[var(--ink-primary)] bg-[var(--bg-surface)] text-[var(--ink-primary)]"
       >
         <div className="flex items-center justify-between border-b border-[var(--border-hairline)] px-5 py-4">
           <div>
@@ -275,14 +275,14 @@ export function CreateStreamModal({
 
         <form onSubmit={handleSubmit} className="space-y-4 p-5 text-[13px]">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="inline-flex rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-0.5 text-[12px]">
+            <div className="inline-flex border border-[var(--border-hairline)] bg-[var(--bg-canvas)] font-mono-tabular text-[11px]">
               <button
                 type="button"
                 onClick={() => {
                   setTab("single");
                   setError(null);
                 }}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-semibold ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 font-semibold uppercase ${
                   tab === "single"
                     ? "bg-[var(--ink-primary)] text-[var(--bg-surface)]"
                     : "text-[var(--ink-secondary)]"
@@ -297,7 +297,7 @@ export function CreateStreamModal({
                   setTab("batch");
                   setError(null);
                 }}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-semibold ${
+                className={`inline-flex items-center gap-1.5 border-l border-[var(--border-hairline)] px-3 py-1.5 font-semibold uppercase ${
                   tab === "batch"
                     ? "bg-[var(--ink-primary)] text-[var(--bg-surface)]"
                     : "text-[var(--ink-secondary)]"
@@ -584,14 +584,14 @@ export function CreateStreamModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-full border border-[var(--border-hairline)] px-4 py-2 text-[12.5px] font-semibold text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)]"
+              className="border border-[var(--border-hairline)] px-4 py-2 font-mono-tabular text-[11.5px] font-semibold text-[var(--ink-secondary)] uppercase hover:border-[var(--ink-primary)]"
             >
               {t.common.cancel}
             </button>
             <button
               type="submit"
               disabled={submitting || (tab === "batch" && validBatchCount === 0)}
-              className="rounded-full bg-[var(--ink-primary)] px-5 py-2 text-[12.5px] font-semibold text-[var(--bg-surface)] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+              className="border border-[var(--accent-chrono)] bg-[var(--accent-chrono)] px-5 py-2 font-mono-tabular text-[11.5px] font-semibold text-white uppercase hover:bg-[var(--accent-chrono-hover)] disabled:cursor-not-allowed disabled:opacity-40"
             >
               {submitting
                 ? t.createModal.submitting

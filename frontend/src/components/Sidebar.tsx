@@ -84,9 +84,9 @@ export function Sidebar({
   ];
 
   return (
-    <aside className="flex w-full shrink-0 flex-col justify-between border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] lg:min-h-screen lg:w-[264px] lg:border-r lg:border-b-0">
+    <aside className="flex w-full shrink-0 flex-col justify-between border-b border-[var(--ink-primary)] bg-[var(--bg-surface)] lg:min-h-screen lg:w-[268px] lg:border-r lg:border-b-0">
       <div>
-        <div className="flex items-center justify-between border-b border-[var(--border-hairline)] px-5 py-4">
+        <div className="flex items-center justify-between border-b border-[var(--border-hairline)] px-4 py-3.5">
           <button
             type="button"
             onClick={onBackToLanding}
@@ -94,10 +94,10 @@ export function Sidebar({
           >
             <BrandMark />
             <div>
-              <div className="font-display text-[15.5px] font-bold tracking-[-0.025em] text-[var(--ink-primary)]">
+              <div className="font-display text-[15.5px] font-bold tracking-[-0.03em] text-[var(--ink-primary)]">
                 CardanoStream
               </div>
-              <div className="font-mono-tabular text-[10.5px] font-medium text-[var(--ink-muted)]">
+              <div className="font-mono-tabular text-[10px] font-medium tracking-[0.04em] text-[var(--ink-muted)] uppercase">
                 {mode === "live"
                   ? `${t.sidebar.cardanoPrefix} ${network}`
                   : t.sidebar.sandboxLedger}
@@ -108,14 +108,14 @@ export function Sidebar({
           <button
             type="button"
             onClick={onBackToLanding}
-            className="inline-flex items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono-tabular text-[10.5px] font-semibold text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
+            className="inline-flex items-center gap-1 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2 py-1 font-mono-tabular text-[10px] font-semibold tracking-[0.04em] text-[var(--ink-secondary)] uppercase transition-colors hover:border-[var(--ink-primary)] hover:text-[var(--ink-primary)]"
           >
             <ArrowLeft className="h-3 w-3" />
             <span>{t.common.backToOverview}</span>
           </button>
         </div>
 
-        <nav className="flex gap-1.5 overflow-x-auto p-3 lg:flex-col lg:gap-1.5">
+        <nav className="flex divide-x divide-[var(--border-hairline)] overflow-x-auto border-b border-[var(--border-hairline)] lg:flex-col lg:divide-x-0 lg:divide-y">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
@@ -124,31 +124,37 @@ export function Sidebar({
                 key={item.id}
                 type="button"
                 onClick={() => onSelectTab(item.id)}
-                className={`flex min-w-fit items-center justify-between rounded-sm px-3 py-2.5 text-left transition-colors ${
+                className={`relative flex min-w-fit items-center justify-between px-4 py-3.5 text-left transition-colors ${
                   active
-                    ? "border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-primary)]"
-                    : "border border-transparent text-[var(--ink-secondary)] hover:border-[var(--border-hairline)] hover:bg-[var(--bg-surface)]/55 hover:text-[var(--ink-primary)]"
+                    ? "bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
+                    : "bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:bg-[var(--bg-canvas)]/60 hover:text-[var(--ink-primary)]"
                 }`}
               >
+                {active ? (
+                  <span
+                    className="absolute inset-y-0 left-0 w-[3px] bg-[var(--accent-chrono)]"
+                    aria-hidden="true"
+                  />
+                ) : null}
                 <div className="flex items-center gap-2.5">
                   <span
                     className={`font-mono-tabular text-[10.5px] font-semibold ${
                       active
-                        ? "text-[var(--accent-cobalt)]"
+                        ? "text-[var(--accent-chrono)]"
                         : "text-[var(--ink-muted)]"
                     }`}
                   >
-                    {item.num}
+                    [{item.num}]
                   </span>
                   <Icon
                     className={`h-4 w-4 shrink-0 ${
                       active
-                        ? "text-[var(--accent-cobalt)]"
+                        ? "text-[var(--ink-primary)]"
                         : "text-[var(--ink-muted)]"
                     }`}
                   />
                   <div>
-                    <div className="font-display text-[13.5px] leading-tight font-semibold">
+                    <div className="font-display text-[13.5px] leading-tight font-bold">
                       {item.label}
                     </div>
                     <div className="hidden text-[11px] text-[var(--ink-muted)] lg:block">
@@ -157,7 +163,7 @@ export function Sidebar({
                   </div>
                 </div>
                 {item.count !== undefined ? (
-                  <span className="font-mono-tabular ml-2 rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--ink-secondary)]">
+                  <span className="font-mono-tabular ml-2 border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--ink-primary)]">
                     {item.count}
                   </span>
                 ) : null}
@@ -167,22 +173,22 @@ export function Sidebar({
         </nav>
       </div>
 
-      <div className="hidden border-t border-[var(--border-hairline)] p-4 lg:block">
-        <div className="mb-2.5 flex items-center gap-1.5 font-mono-tabular text-[11px] font-semibold tracking-[0.06em] text-[var(--ink-primary)] uppercase">
-          <ShieldCheck className="h-3.5 w-3.5 text-[var(--accent-emerald)]" />
+      <div className="hidden border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 lg:block">
+        <div className="mb-2.5 flex items-center gap-1.5 font-mono-tabular text-[10.5px] font-semibold tracking-[0.08em] text-[var(--ink-primary)] uppercase">
+          <ShieldCheck className="h-3.5 w-3.5 text-[var(--accent-chrono)]" />
           <span>{t.sidebar.validatorsTitle}</span>
         </div>
 
-        <div className="space-y-2 text-[11.5px]">
-          <div className="rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-2">
+        <div className="divide-y divide-[var(--border-hairline)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[11px]">
+          <div className="px-2.5 py-2">
             <div className="flex items-center justify-between">
-              <span className="font-mono-tabular font-medium text-[var(--ink-secondary)]">
+              <span className="font-mono-tabular font-semibold text-[var(--ink-primary)]">
                 stream_vault
               </span>
               <button
                 type="button"
                 onClick={() => copyHash("vault", streamVaultHash)}
-                className="text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                className="text-[var(--ink-muted)] hover:text-[var(--accent-chrono)]"
                 title={t.sidebar.copyVaultTitle}
               >
                 {copiedKey === "vault" ? (
@@ -197,15 +203,15 @@ export function Sidebar({
             </div>
           </div>
 
-          <div className="rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-2">
+          <div className="px-2.5 py-2">
             <div className="flex items-center justify-between">
-              <span className="font-mono-tabular font-medium text-[var(--ink-secondary)]">
+              <span className="font-mono-tabular font-semibold text-[var(--ink-primary)]">
                 payroll_guard
               </span>
               <button
                 type="button"
                 onClick={() => copyHash("guard", payrollGuardHash)}
-                className="text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                className="text-[var(--ink-muted)] hover:text-[var(--accent-chrono)]"
                 title={t.sidebar.copyGuardTitle}
               >
                 {copiedKey === "guard" ? (

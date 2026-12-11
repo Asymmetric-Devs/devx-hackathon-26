@@ -67,11 +67,11 @@ export function WalletModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="wallet-modal-title"
-        className="w-full max-w-md rounded-sm border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-2xl"
+        className="w-full max-w-md border border-[var(--ink-primary)] bg-[var(--bg-surface)] text-[var(--ink-primary)]"
       >
         <div className="flex items-center justify-between border-b border-[var(--border-hairline)] px-5 py-4">
           <div className="flex items-center gap-2">
-            <Wallet className="h-4 w-4 text-[var(--accent-cobalt)]" />
+            <Wallet className="h-4 w-4 text-[var(--accent-chrono)]" />
             <h2
               id="wallet-modal-title"
               className="font-display text-[16px] font-bold text-[var(--ink-primary)]"
@@ -123,7 +123,7 @@ export function WalletModal({
                   onDisconnect();
                   onClose();
                 }}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[var(--accent-crimson-border)] bg-[var(--accent-crimson-bg)] px-4 py-2 text-[13px] font-semibold text-[var(--accent-crimson)] hover:opacity-85"
+                className="inline-flex w-full items-center justify-center gap-2 border border-[var(--accent-crimson-border)] bg-[var(--accent-crimson-bg)] px-4 py-2 font-mono-tabular text-[12px] font-semibold text-[var(--accent-crimson)] uppercase hover:opacity-85"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 {t.walletModal.disconnect}

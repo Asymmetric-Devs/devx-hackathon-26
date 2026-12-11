@@ -546,7 +546,7 @@ export function App() {
           payrollGuardHash={SANDBOX_GUARD_HASH}
         />
       ) : (
-        <div className="bg-arch-grid flex min-h-screen flex-col lg:flex-row">
+        <div className="flex min-h-screen flex-col bg-[var(--bg-canvas)] lg:flex-row">
           <Sidebar
             activeTab={route.tab}
             onSelectTab={navigateToDesk}
@@ -589,7 +589,7 @@ export function App() {
               {toast ? (
                 <div
                   role="status"
-                  className={`mb-5 flex items-start justify-between gap-3 rounded-sm border px-4 py-3 text-[13px] ${
+                  className={`mb-5 flex items-start justify-between gap-3 border px-4 py-3 text-[13px] ${
                     toast.tone === "success"
                       ? "border-[var(--accent-emerald-border)] bg-[var(--accent-emerald-bg)] text-[var(--accent-emerald)]"
                       : toast.tone === "warning"

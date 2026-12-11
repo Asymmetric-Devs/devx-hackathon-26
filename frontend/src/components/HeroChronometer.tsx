@@ -17,23 +17,27 @@ type HeroChronometerProps = {
   onLaunchDesk: () => void;
 };
 
+/**
+ * Pure Swiss mechanical chronograph dial (unobstructed hands & day indices)
+ * paired with a recessed Braun-style digital BigInt aperture directly below.
+ */
 export function HeroChronometer({ onLaunchDesk }: HeroChronometerProps) {
   const { t, locale } = useI18n();
-  // Start scrubbed at Day 11.4 so the user sees live streaming immediately
-  const [dayOffset, setDayOffset] = useState<number>(11.4);
-  const [liveMsTick, setLiveMsTick] = useState<number>(0);
+  const [dayOffset, setDayOffset] = useState<number>(12.0);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const [mountMs] = useState<number>(() => Date.now());
 
   useEffect(() => {
-    const start = Date.now();
     const id = window.setInterval(() => {
-      setLiveMsTick(Date.now() - start);
+      setNowMs(Date.now());
     }, 100);
     return () => window.clearInterval(id);
   }, []);
 
+  const liveDeltaMs = Math.max(0, nowMs - mountMs);
   const elapsedMs = Math.min(
     TOTAL_DURATION_MS,
-    Math.max(0, Math.round(dayOffset * DAY_MS) + liveMsTick),
+    Math.max(0, Math.round(dayOffset * DAY_MS) + liveDeltaMs),
   );
   const isBeforeCliff = elapsedMs < CLIFF_DAY * DAY_MS;
   const isComplete = elapsedMs >= TOTAL_DURATION_MS;
@@ -46,8 +50,19 @@ export function HeroChronometer({ onLaunchDesk }: HeroChronometerProps) {
   );
   const claimableLovelace = isBeforeCliff ? 0n : vestedLovelace;
   const employerRefund = TOTAL_LOVELACE - claimableLovelace;
-  const progressPct = Math.min(100, (elapsedMs / TOTAL_DURATION_MS) * 100);
+  const progressRatio = Math.min(1, elapsedMs / TOTAL_DURATION_MS);
   const ratePerSec = TOTAL_LOVELACE / BigInt(DURATION_DAYS * 86_400);
+
+  // Real-time Swiss railway second hand angle (0..360 deg per 60s)
+  const secondAngle = ((nowMs % 60_000) / 60_000) * 360;
+  // Vesting progress baton angle (0..360 deg over 30-day cycle)
+  const vestingAngle = progressRatio * 360;
+  // Cliff marker at Day 5 of 30 (60 deg clockwise from 12 o'clock)
+  const cliffAngle = (CLIFF_DAY / DURATION_DAYS) * 360;
+
+  const radius = 114;
+  const circumference = 2 * Math.PI * radius;
+  const arcOffset = circumference * (1 - progressRatio);
 
   const fmtAda = (lovelace: bigint, decimals = 2) =>
     Number(formatLovelaceAsAda(lovelace)).toLocaleString(
@@ -58,175 +73,193 @@ export function HeroChronometer({ onLaunchDesk }: HeroChronometerProps) {
       },
     );
 
-  return (
-    <div className="relative rounded-sm border border-[var(--border-on-dark)] bg-[var(--bg-contrast)] p-5 text-[var(--ink-on-dark)] shadow-2xl">
-      {/* Dosel/Sunline-inspired instrument viewfinder corner brackets */}
-      <span className="pointer-events-none absolute top-2 left-2 h-2.5 w-2.5 border-t border-l border-[#34e5a4]/70" />
-      <span className="pointer-events-none absolute top-2 right-2 h-2.5 w-2.5 border-t border-r border-[#34e5a4]/70" />
-      <span className="pointer-events-none absolute bottom-2 left-2 h-2.5 w-2.5 border-b border-l border-[#34e5a4]/70" />
-      <span className="pointer-events-none absolute right-2 bottom-2 h-2.5 w-2.5 border-r border-b border-[#34e5a4]/70" />
+  const ticks = Array.from({ length: 60 }, (_, i) => i);
+  const dayMarkers = [0, 5, 10, 15, 20, 25];
 
-      {/* Top Telemetry Bar */}
-      <div className="flex items-center justify-between gap-2 border-b border-[var(--border-on-dark)] pb-3 font-mono-tabular text-[11px]">
-        <span className="inline-flex items-center gap-2 tracking-[0.08em] text-[var(--ink-on-dark-muted)] uppercase">
-          <span className="live-dot h-2 w-2 rounded-full bg-[#34e5a4]" />
+  return (
+    <div className="flex h-full flex-col justify-between bg-[var(--bg-surface)]">
+      {/* Top Instrument Specification Strip */}
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--border-hairline)] px-5 py-3 font-mono-tabular text-[10.5px]">
+        <span className="inline-flex items-center gap-2 tracking-[0.1em] text-[var(--ink-secondary)] uppercase">
+          <span className="live-dot h-2 w-2 rounded-full bg-[var(--accent-chrono)]" />
           {t.landing.chronoHeader}
         </span>
-        <span className="font-semibold text-[#34e5a4]">
+        <span className="font-semibold text-[var(--accent-chrono)]">
           +{formatLovelaceAsAda(ratePerSec)} {t.common.perSec}
         </span>
       </div>
 
-      {/* Live Animated SVG Stream Conduit */}
-      <div className="mt-4 rounded-sm border border-[var(--border-on-dark)] bg-[var(--bg-contrast-2)] px-3.5 py-3">
-        <svg
-          viewBox="0 0 420 56"
-          className="h-auto w-full"
-          role="img"
-          aria-label="Continuous ADA stream conduit from SmartWallet through stream_vault to Contributor"
-        >
-          <rect
-            x="2"
-            y="10"
-            width="116"
-            height="36"
-            rx="2"
-            fill="#0b101b"
-            stroke="rgba(244,240,230,0.2)"
-          />
-          <text
-            x="60"
-            y="25"
-            textAnchor="middle"
-            fill="#98a4b8"
-            fontSize="8.5"
-            fontFamily="JetBrains Mono, monospace"
+      {/* Pure Unobstructed Circular Mechanical Swiss Chronograph Dial */}
+      <div className="flex flex-col items-center justify-center px-5 py-5">
+        <div className="relative w-full max-w-[248px]">
+          <svg
+            viewBox="0 0 280 280"
+            className="h-auto w-full select-none"
+            role="img"
+            aria-label="Live Swiss mechanical chronograph showing continuous ADA linear vesting"
           >
-            SMARTWALLET
-          </text>
-          <text
-            x="60"
-            y="38"
-            textAnchor="middle"
-            fill="#f4f0e6"
-            fontSize="10"
-            fontWeight="600"
-            fontFamily="JetBrains Mono, monospace"
-          >
-            5,000 ADA
-          </text>
+            {/* Outer machined bezel ring */}
+            <circle
+              cx="140"
+              cy="140"
+              r="134"
+              fill="var(--bg-canvas)"
+              stroke="var(--ink-primary)"
+              strokeWidth="1.5"
+            />
+            <circle
+              cx="140"
+              cy="140"
+              r="128"
+              fill="var(--bg-surface)"
+              stroke="var(--border-hairline)"
+              strokeWidth="1"
+            />
 
-          <line
-            x1="118"
-            y1="28"
-            x2="162"
-            y2="28"
-            stroke="rgba(244,240,230,0.18)"
-            strokeWidth="2"
-          />
-          <line
-            x1="118"
-            y1="28"
-            x2="162"
-            y2="28"
-            stroke="#34e5a4"
-            strokeWidth="2"
-            className="stream-flow-line"
-          />
+            {/* Vesting progress circular track */}
+            <circle
+              cx="140"
+              cy="140"
+              r={radius}
+              fill="none"
+              stroke="var(--border-hairline)"
+              strokeWidth="5"
+            />
+            <circle
+              cx="140"
+              cy="140"
+              r={radius}
+              fill="none"
+              stroke={
+                isBeforeCliff ? "var(--accent-amber)" : "var(--ink-primary)"
+              }
+              strokeWidth="5"
+              strokeDasharray={circumference}
+              strokeDashoffset={arcOffset}
+              transform="rotate(-90 140 140)"
+            />
 
-          <rect
-            x="162"
-            y="6"
-            width="102"
-            height="44"
-            rx="2"
-            fill="rgba(52,229,164,0.1)"
-            stroke="#34e5a4"
-          />
-          <text
-            x="213"
-            y="24"
-            textAnchor="middle"
-            fill="#34e5a4"
-            fontSize="8.5"
-            fontWeight="600"
-            fontFamily="JetBrains Mono, monospace"
-          >
-            STREAM_VAULT
-          </text>
-          <text
-            x="213"
-            y="38"
-            textAnchor="middle"
-            fill="#f4f0e6"
-            fontSize="9"
-            fontFamily="JetBrains Mono, monospace"
-          >
-            {progressPct.toFixed(1)}% NFT
-          </text>
+            {/* 60 perimeter etched watch ticks */}
+            {ticks.map((i) => {
+              const isMajor = i % 5 === 0;
+              const angle = i * 6;
+              return (
+                <line
+                  key={i}
+                  x1="140"
+                  y1={isMajor ? 18 : 22}
+                  x2="140"
+                  y2={isMajor ? 31 : 28}
+                  stroke={isMajor ? "var(--ink-primary)" : "var(--ink-muted)"}
+                  strokeWidth={isMajor ? "2" : "1"}
+                  transform={`rotate(${angle} 140 140)`}
+                />
+              );
+            })}
 
-          <line
-            x1="264"
-            y1="28"
-            x2="306"
-            y2="28"
-            stroke="rgba(244,240,230,0.18)"
-            strokeWidth="2"
-          />
-          <line
-            x1="264"
-            y1="28"
-            x2="306"
-            y2="28"
-            stroke={isBeforeCliff ? "#fbbf24" : "#34e5a4"}
-            strokeWidth="2"
-            className="stream-flow-line"
-          />
+            {/* Clean unobstructed day index numerals (30, 05, 10, 15, 20, 25) */}
+            {dayMarkers.map((d) => {
+              const rad = (((d / DURATION_DAYS) * 360 - 90) * Math.PI) / 180;
+              const x = 140 + Math.cos(rad) * 93;
+              const y = 140 + Math.sin(rad) * 93 + 3.5;
+              return (
+                <text
+                  key={d}
+                  x={x}
+                  y={y}
+                  textAnchor="middle"
+                  fill={
+                    d === CLIFF_DAY ? "var(--accent-amber)" : "var(--ink-muted)"
+                  }
+                  fontSize="9.5"
+                  fontWeight="600"
+                  fontFamily="IBM Plex Mono, monospace"
+                >
+                  {d === 0 ? "30" : String(d).padStart(2, "0")}
+                </text>
+              );
+            })}
 
-          <rect
-            x="306"
-            y="10"
-            width="112"
-            height="36"
-            rx="2"
-            fill="#0b101b"
-            stroke={isBeforeCliff ? "#fbbf24" : "rgba(52,229,164,0.45)"}
-          />
-          <text
-            x="362"
-            y="25"
-            textAnchor="middle"
-            fill="#98a4b8"
-            fontSize="8.5"
-            fontFamily="JetBrains Mono, monospace"
-          >
-            BENEFICIARY
-          </text>
-          <text
-            x="362"
-            y="38"
-            textAnchor="middle"
-            fill={isBeforeCliff ? "#fbbf24" : "#34e5a4"}
-            fontSize="10"
-            fontWeight="600"
-            fontFamily="JetBrains Mono, monospace"
-          >
-            {fmtAda(claimableLovelace, 1)} ADA
-          </text>
-        </svg>
+            {/* Cliff detent triangle at Day 5 (60 deg) */}
+            <polygon
+              points="140,21 136,13 144,13"
+              fill="var(--accent-amber)"
+              transform={`rotate(${cliffAngle} 140 140)`}
+            />
+
+            {/* Minimal Swiss dial typography */}
+            <text
+              x="140"
+              y="98"
+              textAnchor="middle"
+              fill="var(--ink-muted)"
+              fontSize="7.5"
+              letterSpacing="1.8"
+              fontFamily="IBM Plex Mono, monospace"
+            >
+              CARDANOSTREAM
+            </text>
+            <text
+              x="140"
+              y="188"
+              textAnchor="middle"
+              fill="var(--ink-muted)"
+              fontSize="7.5"
+              letterSpacing="1.4"
+              fontFamily="IBM Plex Mono, monospace"
+            >
+              CAL. V3 · 5,000 ADA
+            </text>
+
+            {/* Primary vesting cycle hand (charcoal/ivory baton) */}
+            <g transform={`rotate(${vestingAngle} 140 140)`}>
+              <line
+                x1="140"
+                y1="156"
+                x2="140"
+                y2="58"
+                stroke="var(--ink-primary)"
+                strokeWidth="3.5"
+                strokeLinecap="square"
+              />
+            </g>
+
+            {/* Iconic Swiss Railway Vermilion sweeping second hand */}
+            <g transform={`rotate(${secondAngle} 140 140)`}>
+              <line
+                x1="140"
+                y1="164"
+                x2="140"
+                y2="46"
+                stroke="var(--accent-chrono)"
+                strokeWidth="1.7"
+              />
+              <circle
+                cx="140"
+                cy="48"
+                r="4.4"
+                fill="var(--accent-chrono)"
+              />
+            </g>
+
+            {/* Center jewel pinion */}
+            <circle cx="140" cy="140" r="5" fill="var(--ink-primary)" />
+            <circle cx="140" cy="140" r="2" fill="var(--bg-surface)" />
+          </svg>
+        </div>
       </div>
 
-      {/* Giant Live Ticking BigInt Readout */}
-      <div className="mt-4">
-        <div className="flex items-center justify-between text-[11.5px] text-[var(--ink-on-dark-muted)]">
-          <span>{t.landing.chronoAccruedLabel}</span>
+      {/* Recessed Braun-Style Digital BigInt Aperture (100% Unobstructed) */}
+      <div className="border-t border-[var(--ink-primary)] bg-[var(--bg-contrast)] px-5 py-3.5 text-[var(--ink-on-dark)]">
+        <div className="flex items-center justify-between font-mono-tabular text-[10px]">
+          <span className="tracking-[0.1em] text-[var(--ink-on-dark-muted)] uppercase">
+            {t.landing.chronoAccruedLabel}
+          </span>
           <span
-            className={`rounded-sm px-1.5 py-0.5 font-mono-tabular text-[10.5px] font-semibold ${
+            className={`font-semibold tracking-[0.08em] uppercase ${
               isBeforeCliff
-                ? "bg-amber-500/15 text-amber-300"
-                : isComplete
-                  ? "bg-emerald-500/15 text-[#34e5a4]"
-                  : "bg-[#34e5a4]/15 text-[#34e5a4]"
+                ? "text-amber-400"
+                : "text-[var(--accent-chrono)]"
             }`}
           >
             {isBeforeCliff
@@ -236,26 +269,26 @@ export function HeroChronometer({ onLaunchDesk }: HeroChronometerProps) {
                 : t.landing.chronoStatusStreaming}
           </span>
         </div>
-        <div className="font-mono-tabular mt-1.5 text-[30px] leading-none font-semibold tracking-[-0.03em] text-[#34e5a4] sm:text-[34px]">
+        <div className="font-mono-tabular mt-1 text-[26px] leading-none font-semibold tracking-[-0.03em] text-[var(--ink-on-dark)]">
           {formatLovelaceAsAda(claimableLovelace)}{" "}
-          <span className="text-[14px] font-medium text-[var(--ink-on-dark-muted)]">
+          <span className="text-[13px] font-medium text-[var(--ink-on-dark-muted)]">
             ADA
           </span>
         </div>
       </div>
 
-      {/* Interactive Time-Travel Scrubber */}
-      <div className="mt-4 rounded-sm border border-[var(--border-on-dark)] bg-[var(--bg-contrast-2)] p-3.5">
-        <div className="flex items-center justify-between font-mono-tabular text-[11px]">
-          <span className="text-[var(--ink-on-dark-muted)]">
-            {t.landing.chronoScrubLabel}
-          </span>
-          <span className="font-semibold text-[var(--ink-on-dark)]">
-            {t.landing.chronoDay} {dayOffset.toFixed(1)} {t.landing.chronoOf30}
-          </span>
-        </div>
+      {/* Tactile Mechanical Crown Controls */}
+      <div className="border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)]">
+        <div className="px-5 py-3">
+          <div className="flex items-center justify-between font-mono-tabular text-[11px]">
+            <span className="text-[var(--ink-muted)] uppercase">
+              {t.landing.chronoScrubLabel}
+            </span>
+            <span className="font-semibold text-[var(--ink-primary)]">
+              {t.landing.chronoDay} {dayOffset.toFixed(1)} {t.landing.chronoOf30}
+            </span>
+          </div>
 
-        <div className="relative mt-2.5">
           <input
             type="range"
             min={0}
@@ -264,45 +297,67 @@ export function HeroChronometer({ onLaunchDesk }: HeroChronometerProps) {
             value={dayOffset}
             aria-label={t.landing.chronoScrubLabel}
             onChange={(e) => setDayOffset(Number(e.target.value))}
-            className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-white/15 accent-[#d7f562]"
+            className="mt-2 h-1.5 w-full cursor-pointer appearance-none bg-[var(--border-hairline)] accent-[var(--accent-chrono)]"
           />
-          <div className="mt-1.5 flex justify-between font-mono-tabular text-[10px] text-[var(--ink-on-dark-muted)]">
-            <span>0d</span>
-            <span className="text-amber-300">▲ {t.landing.chronoCliffNote}</span>
-            <span>15d</span>
-            <span>30d</span>
+
+          {/* Snap preset pushers */}
+          <div className="mt-2.5 grid grid-cols-3 border border-[var(--border-hairline)] bg-[var(--bg-surface)] font-mono-tabular text-[10.5px]">
+            {[
+              { label: t.landing.chronoPresetCliff, day: 3 },
+              { label: t.landing.chronoPresetMid, day: 12 },
+              { label: t.landing.chronoPresetEnd, day: 27 },
+            ].map((p, idx) => {
+              const active = Math.abs(dayOffset - p.day) < 0.6;
+              return (
+                <button
+                  key={p.day}
+                  type="button"
+                  onClick={() => setDayOffset(p.day)}
+                  className={`px-2 py-1.5 font-semibold transition-colors ${
+                    idx > 0 ? "border-l border-[var(--border-hairline)]" : ""
+                  } ${
+                    active
+                      ? "bg-[var(--ink-primary)] text-[var(--bg-surface)]"
+                      : "text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
+                  }`}
+                >
+                  {p.label}
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        {/* Live CancelEarly Atomic Split Preview */}
-        <div className="mt-3 grid grid-cols-2 gap-2.5 border-t border-[var(--border-on-dark)] pt-3 text-[11.5px]">
-          <div>
-            <div className="text-[10.5px] text-[var(--ink-on-dark-muted)]">
+        {/* Atomic Split Two-Cell Ledger */}
+        <div className="grid grid-cols-2 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[11.5px]">
+          <div className="border-r border-[var(--border-hairline)] px-4 py-2.5">
+            <div className="font-mono-tabular text-[10px] text-[var(--ink-muted)] uppercase">
               {t.landing.chronoPayoutLabel}
             </div>
-            <div className="font-mono-tabular mt-0.5 text-[14px] font-semibold text-[#34e5a4]">
+            <div className="font-mono-tabular mt-0.5 text-[14.5px] font-semibold text-[var(--accent-chrono)]">
               {fmtAda(claimableLovelace)} ADA
             </div>
           </div>
-          <div className="text-right">
-            <div className="text-[10.5px] text-[var(--ink-on-dark-muted)]">
+          <div className="px-4 py-2.5 text-right">
+            <div className="font-mono-tabular text-[10px] text-[var(--ink-muted)] uppercase">
               {t.landing.chronoRefundLabel}
             </div>
-            <div className="font-mono-tabular mt-0.5 text-[14px] font-semibold text-[var(--ink-on-dark)]">
+            <div className="font-mono-tabular mt-0.5 text-[14.5px] font-semibold text-[var(--ink-primary)]">
               {fmtAda(employerRefund)} ADA
             </div>
           </div>
         </div>
-      </div>
 
-      <button
-        type="button"
-        onClick={onLaunchDesk}
-        className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-sm bg-[#d7f562] px-4 py-2.5 text-[13px] font-bold text-[#0b101b] transition-colors hover:bg-[#c8ea4b]"
-      >
-        <span>{t.landing.chronoCta}</span>
-        <ArrowUpRight className="h-4 w-4" />
-      </button>
+        {/* Mechanical Chronograph Action Pusher */}
+        <button
+          type="button"
+          onClick={onLaunchDesk}
+          className="inline-flex w-full items-center justify-between border-t border-[var(--ink-primary)] bg-[var(--accent-chrono)] px-5 py-3 font-mono-tabular text-[12px] font-semibold tracking-[0.06em] text-white uppercase transition-colors hover:bg-[var(--accent-chrono-hover)]"
+        >
+          <span>{t.landing.chronoCta}</span>
+          <ArrowUpRight className="h-4 w-4" />
+        </button>
+      </div>
     </div>
   );
 }

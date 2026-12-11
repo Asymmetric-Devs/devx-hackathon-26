@@ -68,7 +68,7 @@ export function EarlyCancelModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="early-cancel-title"
-        className="w-full max-w-lg rounded-sm border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-2xl"
+        className="w-full max-w-lg border border-[var(--ink-primary)] bg-[var(--bg-surface)] text-[var(--ink-primary)]"
       >
         <div className="flex items-center justify-between border-b border-[var(--border-hairline)] px-5 py-4">
           <div className="flex items-center gap-2">
@@ -148,7 +148,7 @@ export function EarlyCancelModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-full border border-[var(--border-hairline)] px-4 py-2 text-[12.5px] font-semibold text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)]"
+              className="border border-[var(--border-hairline)] px-4 py-2 font-mono-tabular text-[11.5px] font-semibold text-[var(--ink-secondary)] uppercase hover:border-[var(--ink-primary)]"
             >
               {t.cancelModal.keepStreaming}
             </button>
@@ -156,7 +156,7 @@ export function EarlyCancelModal({
               type="button"
               disabled={submitting}
               onClick={handleConfirm}
-              className="rounded-full bg-[var(--accent-crimson)] px-4 py-2 text-[12.5px] font-semibold text-white hover:opacity-90 disabled:opacity-50"
+              className="border border-[var(--accent-chrono)] bg-[var(--accent-chrono)] px-4 py-2 font-mono-tabular text-[11.5px] font-semibold text-white uppercase hover:bg-[var(--accent-chrono-hover)] disabled:opacity-50"
             >
               {submitting ? t.cancelModal.cancelling : t.cancelModal.confirmBtn}
             </button>

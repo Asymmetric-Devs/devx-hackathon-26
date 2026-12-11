@@ -104,12 +104,12 @@ export function RunwayChart({ points, runwayDays }: RunwayChartProps) {
           <linearGradient id="treasuryFill" x1="0" y1="0" x2="0" y2="1">
             <stop
               offset="0%"
-              stopColor="var(--accent-cobalt)"
-              stopOpacity="0.18"
+              stopColor="var(--ink-primary)"
+              stopOpacity="0.14"
             />
             <stop
               offset="100%"
-              stopColor="var(--accent-cobalt)"
+              stopColor="var(--ink-primary)"
               stopOpacity="0.01"
             />
           </linearGradient>
@@ -134,7 +134,7 @@ export function RunwayChart({ points, runwayDays }: RunwayChartProps) {
                 textAnchor="end"
                 fill="var(--ink-muted)"
                 fontSize="10.5"
-                fontFamily="JetBrains Mono, monospace"
+                fontFamily="IBM Plex Mono, monospace"
               >
                 {valAda >= 1000
                   ? `${(valAda / 1000).toFixed(1)}k`
@@ -172,14 +172,14 @@ export function RunwayChart({ points, runwayDays }: RunwayChartProps) {
         <path
           d={treasuryPath}
           fill="none"
-          stroke="var(--accent-cobalt)"
+          stroke="var(--ink-primary)"
           strokeWidth="2.25"
           strokeLinejoin="round"
         />
         <path
           d={outflowPath}
           fill="none"
-          stroke="var(--accent-emerald)"
+          stroke="var(--accent-chrono)"
           strokeWidth="1.85"
           strokeDasharray="5 4"
           strokeLinejoin="round"
@@ -196,18 +196,31 @@ export function RunwayChart({ points, runwayDays }: RunwayChartProps) {
               strokeWidth="1.25"
               strokeDasharray="3 3"
             />
+            <rect
+              x={
+                runwayDays > n * 0.65
+                  ? xOf(runwayDays) - 134
+                  : Math.min(xOf(runwayDays) + 4, width - 140)
+              }
+              y={pad.top + 2}
+              width="128"
+              height="18"
+              fill="var(--bg-surface)"
+              stroke="var(--accent-crimson)"
+              strokeWidth="1"
+            />
             <text
               x={
-                runwayDays > n * 0.68
-                  ? xOf(runwayDays) - 6
-                  : Math.min(xOf(runwayDays) + 6, width - 135)
+                runwayDays > n * 0.65
+                  ? xOf(runwayDays) - 70
+                  : Math.min(xOf(runwayDays) + 68, width - 76)
               }
-              y={pad.top + 14}
-              textAnchor={runwayDays > n * 0.68 ? "end" : "start"}
+              y={pad.top + 14.5}
+              textAnchor="middle"
               fill="var(--accent-crimson)"
-              fontSize="10.5"
+              fontSize="10"
               fontWeight="600"
-              fontFamily="JetBrains Mono, monospace"
+              fontFamily="IBM Plex Mono, monospace"
             >
               {t.analytics.depletionLabel} {runwayDays}
             </text>
@@ -228,7 +241,7 @@ export function RunwayChart({ points, runwayDays }: RunwayChartProps) {
               cx={xOf(hoverIdx)}
               cy={yOf(activePoint.projectedTreasuryLovelace)}
               r="4"
-              fill="var(--accent-cobalt)"
+              fill="var(--ink-primary)"
               stroke="var(--bg-surface)"
               strokeWidth="1.5"
             />
@@ -236,7 +249,7 @@ export function RunwayChart({ points, runwayDays }: RunwayChartProps) {
               cx={xOf(hoverIdx)}
               cy={yOf(activePoint.cumulativeOutflowLovelace)}
               r="3.5"
-              fill="var(--accent-emerald)"
+              fill="var(--accent-chrono)"
               stroke="var(--bg-surface)"
               strokeWidth="1.5"
             />
@@ -245,7 +258,7 @@ export function RunwayChart({ points, runwayDays }: RunwayChartProps) {
       </svg>
 
       {activePoint ? (
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-3 rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3.5 py-2 text-[12px]">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-3 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2 text-[12px]">
           <span className="font-mono-tabular font-semibold text-[var(--ink-primary)]">
             {t.analytics.hoverDay} {activePoint.dayOffset} (
             {activePoint.dateIso})
@@ -253,7 +266,7 @@ export function RunwayChart({ points, runwayDays }: RunwayChartProps) {
           <div className="flex flex-wrap gap-4">
             <span>
               {t.analytics.hoverTreasury}{" "}
-              <strong className="font-mono-tabular text-[var(--accent-cobalt)]">
+              <strong className="font-mono-tabular text-[var(--ink-primary)]">
                 {Number(
                   formatLovelaceAsAda(activePoint.projectedTreasuryLovelace),
                 ).toLocaleString(numLocale, { maximumFractionDigits: 1 })}{" "}
@@ -262,7 +275,7 @@ export function RunwayChart({ points, runwayDays }: RunwayChartProps) {
             </span>
             <span>
               {t.analytics.hoverPayroll}{" "}
-              <strong className="font-mono-tabular text-[var(--accent-emerald)]">
+              <strong className="font-mono-tabular text-[var(--accent-chrono)]">
                 {Number(
                   formatLovelaceAsAda(activePoint.cumulativeOutflowLovelace),
                 ).toLocaleString(numLocale, { maximumFractionDigits: 1 })}{" "}
