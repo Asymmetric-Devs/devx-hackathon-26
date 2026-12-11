@@ -101,12 +101,21 @@ hash and no rule, so a vault created without them keeps working and can get
 them later (`just vault-publish-refs` in `off-chain/`).
 
 - **Where.** Five outputs (one script each, no datum) at the script address of
-  the native script `any []`. That script can never be satisfied, so the
-  outputs are unspendable: no wallet picks them up as ordinary inputs and nobody,
-  a compromised owner key included, can remove a script the vault depends on.
-- **Cost.** The owner pays the transaction fees and the min-ADA of the five
-  outputs (it scales with script size). That ADA is **locked for good**: it is
-  never refunded, not even on `Close`.
+  the native script `sig(owner_key_hash)`. Only the owner can spend them, and
+  wallets do not list them as ordinary funds (the payment credential is a
+  script).
+- **Cost: a refundable deposit.** The owner pays the transaction fees and locks
+  the min-ADA of the five outputs (it scales with script size, tens of ADA).
+  `Close` spends those outputs and returns their ADA to the owner together
+  with the vault's funds.
+- **Removal is harmless.** A transaction names each script by hash, so the
+  ledger runs exactly the script with that hash wherever it comes from. If the
+  owner (or a thief of the owner key) spends the reference outputs, vault
+  transactions fall back to inline scripts (higher fee, same rules): no
+  security impact. The off-chain builders check the references still exist and
+  otherwise use inline scripts, as for a vault that never published them.
+- **Close** carries its scripts inline, because it spends the reference outputs
+  and a transaction cannot spend and read the same output.
 - **Recorded in** `VaultDeployment.referenceScripts` (`vault.json`), optional.
   Only the wallet and the four spenders are published; Settings transactions
   (revoke) still carry the Settings script inline.

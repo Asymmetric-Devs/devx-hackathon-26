@@ -352,11 +352,11 @@ describe("reference scripts", () => {
     expect(withRefs.settings.hash).toBe(plain.settings.hash);
   });
 
-  it("publishes to an address nobody can spend from", () => {
-    // script address of the native script `any []`: header 0x70 (testnet script, no stake)
-    expect(referenceScriptsAddress(0)).toBe(
-      "addr_test1wpfdc02rkmfyvh5kzzwwwk4kr2l9a8qa3g7feehl3ga022qez7f2d",
-    );
+  it("publishes to a script address only the owner can spend", () => {
+    const address = referenceScriptsAddress(OWNER, 0);
+    expect(address).toMatch(/^addr_test1w/); // script payment credential, no stake part
+    expect(address).not.toBe(referenceScriptsAddress(hash("d"), 0));
+    expect(address).not.toBe(plain.wallet.address);
   });
 
   it("points the wallet and the four spenders at reference UTxOs in agent pay", () => {
@@ -368,10 +368,15 @@ describe("reference scripts", () => {
     expect(sourcesOf(agentPayParts({ vault: withRefs, ...args }).parts)).toEqual(Array(5).fill("reference"));
   });
 
-  it("uses them to deposit and close too", () => {
+  it("uses them to deposit; close carries scripts inline and spends the refs back", () => {
     expect(sourcesOf(depositParts(withRefs, walletUtxo, INITIAL_VAULT_STATE, 5_000_000))).toEqual(["reference"]);
-    // wallet spend + wallet burn + four deregistrations
-    expect(sourcesOf(closeVaultParts(withRefs, walletUtxo))).toEqual(Array(6).fill("reference"));
+    const refUtxos = Object.values(REFS).map((r) =>
+      utxo(r.txHash, 20_000_000n, referenceScriptsAddress(OWNER, 0)),
+    );
+    const close = flat(closeVaultParts(withRefs, walletUtxo, refUtxos));
+    expect(sourcesOf(close)).not.toContain("reference");
+    // wallet spend + five reference-script outputs
+    expect(close.filter((p) => p.kind === "spend")).toHaveLength(6);
   });
 });
 

@@ -83,6 +83,7 @@ describe.skipIf(INDEXER_URL === "")("AgentVault lifecycle (Yaci devnet)", () => 
   let treasury: string;
   let deployment: VaultDeployment;
   let feeInline = 0n;
+  let refDeposit = 0n;
 
   const submit = async (who: { wallet: MeshWallet; address: string }, built: BuiltTx, watch = who.address) => {
     await built.sign();
@@ -182,11 +183,12 @@ describe.skipIf(INDEXER_URL === "")("AgentVault lifecycle (Yaci devnet)", () => 
     expect(after.settings.hash).toBe(before.settings.hash);
 
     const refs = deployment.referenceScripts!;
-    const locked = await lovelaceAt(referenceScriptsAddress(0));
+    const locked = await lovelaceAt(referenceScriptsAddress(deriveVault(deployment).deployment.ownerKeyHash, 0));
     expect(Object.keys(refs)).toHaveLength(5);
     expect(locked).toBeGreaterThan(0n);
-    // the owner paid for it
+    // the owner paid for it (a refundable deposit: Close returns it)
     expect(ownerBefore - (await lovelaceAt(owner.address))).toBeGreaterThanOrEqual(locked);
+    refDeposit = locked;
     console.info(`[refs] ${locked} lovelace locked in 5 reference-script UTxOs`);
   }, 600_000);
 
@@ -299,7 +301,11 @@ describe.skipIf(INDEXER_URL === "")("AgentVault lifecycle (Yaci devnet)", () => 
 
     expect(await findWalletUtxo(provider, vault)).toBeUndefined();
     expect(await lovelaceAt(vault.wallet.address)).toBe(0n);
-    // the owner got the vault's balance back (less the close fee, plus the refunded deposits)
-    expect(await lovelaceAt(owner.address)).toBeGreaterThan(ownerBefore + before.balance - BigInt(2 * ADA));
+    // the owner got the vault's balance and the reference-script deposit back
+    // (less the close fee, plus the refunded stake deposits)
+    expect(await lovelaceAt(owner.address)).toBeGreaterThan(
+      ownerBefore + before.balance + refDeposit - BigInt(2 * ADA),
+    );
+    expect(await lovelaceAt(referenceScriptsAddress(vault.deployment.ownerKeyHash, 0))).toBe(0n);
   }, 300_000);
 });

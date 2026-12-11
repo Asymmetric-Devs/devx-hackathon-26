@@ -14,6 +14,7 @@ import {
   resolveScriptHash,
   serializeAddressObj,
   serializeNativeScript,
+  spend,
   stringToHex,
   toMeshUtxo,
   TxBuilder,
@@ -589,14 +590,19 @@ function withWalletMinLovelace(parts: PartEntry[]): PartEntry[] {
 // ---------------------------------------------------------------------------
 
 /**
- * The address reference scripts are published to: the script address of the
- * native script `any []`, which no witness can ever satisfy. Outputs there are
- * unspendable, so no wallet can pick one up as an ordinary input and nobody
- * (a compromised owner key included) can remove a script the vault relies on.
- * The price is that the min-ADA of each output is locked for good.
+ * The native script that guards the reference-script outputs: the owner's
+ * signature. Only the owner can spend them (`Close` does, refunding the
+ * min-ADA); wallets do not list them as ordinary funds because the payment
+ * credential is a script. Should the owner (or a thief of the key) remove them,
+ * transactions fall back to inline scripts: validity is by script hash, so
+ * there is no security impact.
  */
-export function referenceScriptsAddress(networkId: 0 | 1): string {
-  return serializeNativeScript({ type: "any", scripts: [] }, undefined, networkId).address;
+export function referenceScriptsNativeScript(ownerKeyHash: string) {
+  return { type: "sig" as const, keyHash: ownerKeyHash };
+}
+
+export function referenceScriptsAddress(ownerKeyHash: string, networkId: 0 | 1): string {
+  return serializeNativeScript(referenceScriptsNativeScript(ownerKeyHash), undefined, networkId).address;
 }
 
 type ScriptName = keyof ReferenceScripts;
@@ -652,7 +658,7 @@ export function withReferenceScripts(vault: DerivedVault, parts: PartEntry[]): P
 export function publishScriptParts(vault: DerivedVault, name: ScriptName): PartEntry[] {
   return [
     output({
-      address: referenceScriptsAddress(vault.deployment.networkId),
+      address: referenceScriptsAddress(vault.deployment.ownerKeyHash, vault.deployment.networkId),
       value: {},
       scriptRef: vaultScriptsByName(vault)[name],
     }),
@@ -843,9 +849,14 @@ export function applyRevokeParts(args: {
 }
 
 /** Owner kill switch: burn the NFT, unregister the four spenders, funds to the payer. */
-export function closeVaultParts(vault: DerivedVault, walletUtxo: UTxO): PartEntry[] {
-  return withReferenceScripts(
-    vault,
+export function closeVaultParts(
+  vault: DerivedVault,
+  walletUtxo: UTxO,
+  refUtxos: UTxO[] = [],
+): PartEntry[] {
+  // Close carries its scripts inline: it spends the reference-script outputs
+  // back to the owner, so it cannot also read them.
+  return [
     walletCloseParts({
       script: vault.wallet.script,
       walletTokenName: VAULT_TOKEN_NAME,
@@ -853,7 +864,10 @@ export function closeVaultParts(vault: DerivedVault, walletUtxo: UTxO): PartEntr
       admin: { kind: "key", hash: vault.deployment.ownerKeyHash },
       deregisterScripts: vault.spenderScripts,
     }),
-  );
+    refUtxos.map((utxo) =>
+      spend.native({ utxo, script: referenceScriptsNativeScript(vault.deployment.ownerKeyHash) }),
+    ),
+  ];
 }
 
 // ---------------------------------------------------------------------------
@@ -908,6 +922,38 @@ async function requireUtxos(provider: VaultProvider, vault: DerivedVault) {
   if (!walletUtxo) throw new Error(`Vault not found on chain at ${vault.wallet.address}`);
   if (!settingsUtxo) throw new Error(`Settings not found on chain at ${vault.settings.address}`);
   return { walletUtxo, settingsUtxo };
+}
+
+/**
+ * The reference-script UTxOs the deployment names that still exist on chain,
+ * or undefined unless all five do (then transactions carry scripts inline).
+ */
+async function liveReferenceUtxos(
+  fetcher: IFetcher,
+  deployment: VaultDeployment,
+): Promise<UTxO[] | undefined> {
+  const refs = deployment.referenceScripts;
+  if (!refs) return undefined;
+  const found: UTxO[] = [];
+  for (const name of SCRIPT_NAMES) {
+    const { txHash, outputIndex } = refs[name];
+    try {
+      const u = (await fetcher.fetchUTxOs(txHash)).find((x) => x.input.outputIndex === outputIndex);
+      if (!u) return undefined;
+      found.push(u);
+    } catch {
+      return undefined;
+    }
+  }
+  return found;
+}
+
+/** `deployment` without `referenceScripts` when they are gone from the chain. */
+async function usableRefs(fetcher: IFetcher, deployment: VaultDeployment): Promise<VaultDeployment> {
+  if (!deployment.referenceScripts) return deployment;
+  if (await liveReferenceUtxos(fetcher, deployment)) return deployment;
+  const { referenceScripts: _gone, ...rest } = deployment;
+  return rest;
 }
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -1080,7 +1126,7 @@ export async function buildDeposit(
   deployment: VaultDeployment,
   lovelace: number | bigint,
 ): Promise<BuiltTx> {
-  const vault = deriveVault(deployment);
+  const vault = deriveVault(await usableRefs(input.provider, deployment));
   const walletUtxo = await findWalletUtxo(input.provider, vault);
   if (!walletUtxo) throw new Error(`Vault not found on chain at ${vault.wallet.address}`);
   const state = decodeVaultDatum(vault, walletUtxo.output.plutusData!);
@@ -1108,7 +1154,7 @@ export async function buildAgentPay(
   lovelace: number | bigint,
   now?: number,
 ): Promise<{ built: BuiltTx } & Pick<AgentPayPlan, "nextState" | "settled" | "txSpend">> {
-  const vault = deriveVault(deployment);
+  const vault = deriveVault(await usableRefs(input.provider, deployment));
   const { walletUtxo, settingsUtxo } = await requireUtxos(input.provider, vault);
   const builder = builderOf(input);
   const state = decodeVaultDatum(vault, walletUtxo.output.plutusData!);
@@ -1197,7 +1243,7 @@ export async function buildApplyRevoke(
   return builderOf(input).build(parts, { payer: input.wallet });
 }
 
-/** Close (owner, immediate): burn the NFT, unregister the spenders, funds to the owner. */
+/** Close (owner, immediate): burn the NFT, unregister the spenders, funds and the reference-script deposit to the owner. */
 export async function buildClose(
   input: VaultTxInput,
   deployment: VaultDeployment,
@@ -1205,7 +1251,10 @@ export async function buildClose(
   const vault = deriveVault(deployment);
   const walletUtxo = await findWalletUtxo(input.provider, vault);
   if (!walletUtxo) throw new Error(`Vault not found on chain at ${vault.wallet.address}`);
-  return builderOf(input).build(closeVaultParts(vault, walletUtxo), { payer: input.wallet });
+  const refUtxos = (await liveReferenceUtxos(input.provider, deployment)) ?? [];
+  return builderOf(input).build(closeVaultParts(vault, walletUtxo, refUtxos), {
+    payer: input.wallet,
+  });
 }
 
 /**
@@ -1245,7 +1294,7 @@ export async function publishReferenceScripts(
   submit: (built: BuiltTx, name: ScriptName) => Promise<string>,
 ): Promise<VaultDeployment> {
   const vault = deriveVault(deployment);
-  const address = referenceScriptsAddress(deployment.networkId);
+  const address = referenceScriptsAddress(deployment.ownerKeyHash, deployment.networkId);
   const refs: Partial<ReferenceScripts> = {};
   for (const name of SCRIPT_NAMES) {
     const built = await builderOf(input).build(publishScriptParts(vault, name), {
