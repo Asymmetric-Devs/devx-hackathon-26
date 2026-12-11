@@ -1,5 +1,5 @@
-# Off-chain component (MeshJS + contracts-library, beta) — GiftCard gated by
-# the Settings protocol's pause flag
+# Off-chain component (MeshJS + contracts-library, beta) — CardanoStream
+# continuous streaming vaults, Settings governance, and Smart Wallet treasury
 # Part of devx-hackathon-26
 #
 # @meshsdk/core is pinned exactly in package.json, within the Mesh 2 peer
