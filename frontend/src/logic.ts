@@ -17,6 +17,10 @@ export const ada = (lovelace: bigint | number): string => {
   return frac ? `${whole}.${frac}` : `${whole}`;
 };
 
+/** Lovelace as ADA rounded to 2 decimals for summaries ("11.59", "50"). */
+export const adaShort = (lovelace: bigint | number): string =>
+  (Number(lovelace) / 1_000_000).toLocaleString("en-US", { maximumFractionDigits: 2 });
+
 /** UI policy (lovelace bigints, "day"/"week") to the off-chain `VaultPolicy`. */
 export function toVaultPolicy(p: Policy): VaultPolicy {
   return {

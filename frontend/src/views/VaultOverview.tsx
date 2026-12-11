@@ -1,5 +1,5 @@
 import type { VaultDeployment, VaultState } from "@agentvault/off-chain";
-import { ada, barMath, explorerTx } from "../logic";
+import { ada, adaShort, barMath, explorerTx } from "../logic";
 import { policyChips, shortAddress, timeUntilReset } from "../insight";
 import type { ActivityItem } from "../vaultService";
 
@@ -18,7 +18,7 @@ function Meter({ label, used, total, note }: { label: string; used: bigint; tota
   const b = barMath(used, total);
   return (
     <div className="meter">
-      <div className="meter-head"><span>{label}</span><strong>{ada(b.used)} / {ada(total)} ADA</strong></div>
+      <div className="meter-head"><span>{label}</span><strong>{adaShort(b.used)} / {adaShort(total)} ADA</strong></div>
       <div className="bar" role="progressbar" aria-valuenow={Math.round(b.pct)} aria-valuemin={0} aria-valuemax={100}>
         <div className={b.over ? "fill over" : "fill"} style={{ width: `${b.pct}%` }} />
       </div>
@@ -53,9 +53,9 @@ export function VaultOverview({ deployment: d, vaultAddress, state, activity, er
             {state.pending && <span className="chip warn">Revocation pending</span>}
           </div>
           <Meter label="Spent this period" used={state.periodSpent} total={BigInt(d.policy.budgetLovelace)}
-            note={`${ada(state.periodRemaining)} ADA left, resets in ${timeUntilReset(state.periodEnd, now)}`} />
+            note={`${adaShort(state.periodRemaining)} ADA left, resets in ${timeUntilReset(state.periodEnd, now)}`} />
           <Meter label="Protocol fee accrued" used={state.accrued} total={BigInt(d.policy.maxAccrued)}
-            note={`Settled to the treasury once it passes ${ada(d.policy.maxAccrued)} ADA`} />
+            note={`Settled to the treasury once it passes ${adaShort(d.policy.maxAccrued)} ADA`} />
         </div>
       )}
       <h3>Recent activity</h3>

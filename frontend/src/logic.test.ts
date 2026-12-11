@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { ada, barMath, explainRejection, formatCountdown, secondsUntil, toVaultPolicy, DAY_MS } from "./logic";
+import { ada, adaShort, barMath, explainRejection, formatCountdown, secondsUntil, toVaultPolicy, DAY_MS } from "./logic";
 
 describe("ada", () => {
   it("formats lovelace", () => {
@@ -61,5 +61,13 @@ describe("explainRejection", () => {
   it("passes non-script errors through, truncated", () => {
     expect(explainRejection("network down")).toBe("network down");
     expect(explainRejection("x".repeat(500)).length).toBeLessThan(310);
+  });
+});
+
+describe("adaShort", () => {
+  it("rounds to two decimals and drops trailing zeros", () => {
+    expect(adaShort(11_588_558n)).toBe("11.59");
+    expect(adaShort(50_000_000)).toBe("50");
+    expect(adaShort(28_972n)).toBe("0.03");
   });
 });
