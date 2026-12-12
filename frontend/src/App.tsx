@@ -8,13 +8,19 @@ import { MissingProvider, demoVaultAddress, useDemoVault } from "./views/LiveDem
 import { VaultOverview, activityRows } from "./views/VaultOverview";
 import { Ledger } from "./components/Ledger";
 import { AgentChat } from "./views/AgentChat";
-import { Flow } from "./components/Flow";
 import { routeHref, useRoute, type Route } from "./route";
 import { visiblePoll } from "./poll";
 import { Logo } from "./components/Logo";
 import { demoDeployment } from "./demo";
 import { shortAddress } from "./insight";
 import { fmtAda, periodText, recipCount, useI18n, type Key } from "./i18n";
+import { Tiles } from "./welcome/Tiles";
+import { BudgetMeter } from "./welcome/BudgetMeter";
+import { LiveStats } from "./welcome/LiveStats";
+import { demoStats } from "./motion/logic";
+import { Pipeline } from "./welcome/Pipeline";
+import { Hero } from "./welcome/Hero";
+import { Arrow } from "./welcome/Arrow";
 import { CreateVault } from "./views/CreateVault";
 import { Dashboard } from "./views/Dashboard";
 import { AgentSimulator } from "./views/AgentSimulator";
@@ -36,21 +42,6 @@ const TABS = [
 ] as const satisfies readonly { id: string; label: Key }[];
 type Tab = (typeof TABS)[number]["id"];
 const SPEC_URL = "https://github.com/Asymmetric-Devs/devx-hackathon-26/blob/main/spec/agentvault.md";
-const DEV_SNIPPET = `import { buildAgentPay }
-  from "@agentvault/off-chain";
-
-const { built } = await buildAgentPay(
-  input,       // provider + agent wallet
-  deployment,
-  recipient,   // on the allow list
-  2_000_000n,  // within the budget
-);
-await built.sign();
-await built.submit();`;
-
-function Arrow() {
-  return <span className="arrow" aria-hidden="true">{"\u2197"}</span>;
-}
 
 const REPO_URL = "https://github.com/Asymmetric-Devs/devx-hackathon-26";
 
@@ -123,7 +114,7 @@ export function App() {
     <>
       <header className="topbar">
         <div className="container bar">
-          <a className="brand pill-dark" href={routeHref.welcome} aria-label={t("homeLabel")}><Logo /></a>
+          <a className="brand" href={routeHref.welcome} aria-label={t("homeLabel")}><Logo /></a>
           <nav className="links" aria-label={t("navLabel")}>
             {([["welcome", "navHome"], ["agent", "navAgent"], ["console", "navConsole"]] as [Route, Key][]).map(([r, k]) => (
               <a key={r} href={routeHref[r]} className={r === route ? "active" : ""} aria-current={r === route ? "page" : undefined}>{t(k)}</a>
@@ -153,46 +144,13 @@ export function App() {
       <main>
         {route === "welcome" && (
           <>
-        <section className="hero welcome-hero">
-          <div className="container">
-            <div className="hero-copy">
-              <h1>{t("heroTitle")}</h1>
-              <p className="sub">{t("heroSub")}</p>
-            </div>
-            <div className="tiles">
-              <a className="tile tile-agent" href={routeHref.agent}>
-                <span className="tile-kicker">{t("tileAgentKicker")}</span>
-                <h2>{t("tileAgentTitle")}</h2>
-                <p>{t("tileAgentText")}</p>
-                <span className="tile-go">{t("ctaTry")}<Arrow /></span>
-              </a>
-              <a className="tile tile-vault" href={routeHref.console}>
-                <span className="tile-kicker">{t("tileVaultKicker")}</span>
-                <h2>{t("tileVaultTitle")}</h2>
-                <p>{t("tileVaultText")}</p>
-                <span className="tile-go">{t("ctaCreate")}<Arrow /></span>
-              </a>
-              <div className="tile tile-dev">
-                <span className="tile-kicker">{t("tileDevKicker")}</span>
-                <h2>{t("tileDevTitle")}</h2>
-                <p>{t("tileDevText")}</p>
-                <pre className="tile-code" tabIndex={0}><code>{DEV_SNIPPET}</code></pre>
-                <a className="tile-go" href={REPO_URL} target="_blank" rel="noreferrer">{t("seeRepo")}<Arrow /></a>
-              </div>
-            </div>
-            <p className="cta-note">{t("noWalletLine")}</p>
-            {config.network !== "preprod" && <p className="notice error">{t("networkWarn")}</p>}
-          </div>
-        </section>
+        <Hero />
 
-        <section className="section">
-          <div className="container">
-            <h2 className="mark mark-accent">{t("howTitle")}</h2>
-            <p className="section-sub">{t("howSub")}</p>
-            <Flow deployment={demoDeployment} state={demo.state} />
-            <p className="section-more"><a className="see-more" href={SPEC_URL} target="_blank" rel="noreferrer">{t("seeSpec")}<Arrow /></a></p>
-          </div>
-        </section>
+        <Pipeline />
+
+        <BudgetMeter />
+
+        <LiveStats stats={prov ? demoStats(demo.activity) : null} balance={prov && demo.state ? demo.state.balance : null} />
 
         <section className="section tinted">
           <div className="container demo-grid">
@@ -211,6 +169,8 @@ export function App() {
           </div>
         </section>
 
+        <Tiles />
+
         <section className="section">
           <div className="container">
             <div className="section-row">
@@ -220,7 +180,7 @@ export function App() {
               </div>
               <a className="see-more" href={`https://preprod.cardanoscan.io/address/${demoVaultAddress}`} target="_blank" rel="noreferrer">{t("openScan")}<Arrow /></a>
             </div>
-            {prov ? <Ledger rows={activityRows(demo.activity, t, locale)} empty={t("actEmpty")} /> : <div className="timeline empty">{t("actNoProvider")}</div>}
+            {prov ? <Ledger rows={activityRows(demo.activity, t, locale)} empty={t("actEmpty")} animate /> : <div className="timeline empty">{t("actNoProvider")}</div>}
           </div>
         </section>
 

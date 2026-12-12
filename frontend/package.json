@@ -16,10 +16,11 @@
   },
   "dependencies": {
     "@contracts-library/meshjs": "0.2.0",
+    "@fontsource-variable/newsreader": "5.3.1",
     "@fontsource/ibm-plex-mono": "5.3.2",
-    "@fontsource/instrument-serif": "5.3.1",
     "@fontsource/inter-tight": "5.3.1",
     "@meshsdk/core": "2.0.1",
+    "gsap": "3.15.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
