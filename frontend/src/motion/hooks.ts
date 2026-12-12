@@ -36,3 +36,12 @@ export function useMediaQuery(query: string): boolean {
   }, [query]);
   return match;
 }
+
+/** Fade and rise the `[data-enter]` elements inside `scope`, staggered. Re-runs when `deps` change; skipped for reduced motion. */
+export function useEnter(scope: RefObject<Element | null>, deps: DependencyList = []) {
+  useGsap(scope, ({ reduce }) => {
+    const els = scope.current ? Array.from(scope.current.querySelectorAll("[data-enter]")) : [];
+    if (reduce || els.length === 0) return;
+    gsap.from(els, { opacity: 0, y: 14, duration: 0.55, stagger: 0.07, ease: "power3.out", clearProps: "opacity,transform" });
+  }, deps);
+}

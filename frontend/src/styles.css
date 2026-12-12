@@ -246,12 +246,6 @@ h1 { font-size: 56px; line-height: 1; letter-spacing: -.02em; font-weight: 400; 
 .foot-links a { color: var(--muted); text-decoration: none; } .foot-links a:hover { color: var(--accent); }
 .foot-note { grid-column: 1 / -1; font-size: 13px; color: var(--muted); }
 
-@media (max-width: 1000px) {
-  .links { display: none; }
-  .tiles { grid-template-columns: 1fr; }
-  .bar-right { margin-left: auto; }
-  .demo-grid { grid-template-columns: 1fr; gap: var(--s5); }
-}
 @media (max-width: 960px) {
   .chat-cta { display: block; }
   .chat-grid { grid-template-columns: 1fr; }
@@ -383,4 +377,4 @@ a.tile:hover .tile-go, a.tile-go:hover { background: #E4E7EC; color: var(--ink);
 .label { letter-spacing: .08em; }
 .amount { font-weight: 600; font-size: 44px; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .amount em { font-family: var(--font-body); }
-@media (max-width: 720px) { .amount { font-size: 42px; } .tile { min-height: 0; padding: var(--s5); } .tile h2 { font-size: 28px; } .side-card, .demo-card, .console-body { padding: var(--s4); } @media (max-width: 1000px) { .tiles { grid-template-columns: 1fr; } .tile { min-height: 0; } .tile-go { margin-top: var(--s4); } }
+@media (max-width: 720px) { .amount { font-size: 42px; } .tile { min-height: 0; padding: var(--s5); } .tile h2 { font-size: 28px; } .side-card, .demo-card, .console-body { padding: var(--s4); } }

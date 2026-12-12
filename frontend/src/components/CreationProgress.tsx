@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useI18n, type Key } from "../i18n";
 import { explorerTx } from "../logic";
+import { truncateMiddle } from "../menu";
 import { activeStep, applyStep, formatElapsed, isStuck, type StepPhase, type StepStates } from "../progress";
 import type { CreateStep } from "../vaultService";
 
@@ -73,7 +74,7 @@ export function CreationProgress({ progress, children }: { progress: CreationPro
                   {t(PHASE_LABEL[s.phase as Exclude<StepPhase, "done">])} <span className="mono timer">{formatElapsed(now - s.since)}</span>
                 </em>
               )}
-              {s?.phase === "done" && s.txHash && <a className="mono" href={explorerTx(s.txHash)} target="_blank" rel="noreferrer">{s.txHash.slice(0, 16)}…</a>}
+              {s?.phase === "done" && s.txHash && <a className="mono" href={explorerTx(s.txHash)} target="_blank" rel="noreferrer">{truncateMiddle(s.txHash, 10, 6)}</a>}
               {live && isStuck(now - s.since) && <p className="stuck-hint">{t("stuckHint")}</p>}
             </li>
           );

@@ -10,6 +10,7 @@ import {
 import { shortAddress } from "../insight";
 import { fmtBalance, fmtNum, periodText, ruleText, timeUntilResetT, useI18n, type Key } from "../i18n";
 import { LogoMark } from "../components/Logo";
+import { useEnter } from "../motion/hooks";
 import { explorerTx } from "../logic";
 import { addDeployment, listDeployments, removeDeployment } from "../deployments";
 import { closeVault, createVaultFlow, errorText, type Provider } from "../vaultService";
@@ -60,18 +61,18 @@ function Chooser({ testOn, starting, onTest, wallets, connected, walletError, wa
   const low = !!connected && connected.networkOk && Number(connected.adaBalance) < need;
   return (
     <section className="chooser" aria-label={t("getTitle")}>
-      <div className="chooser-head">
+      <div className="chooser-head" data-enter>
         <h2>{t("getTitle")}</h2>
         <p>{t("getText")}</p>
       </div>
       <div className="option-grid">
-        <div className="option-card">
+        <div className="option-card" data-enter>
           <h3>{t("optTestTitle")}</h3>
           <p>{t("optTestText")}</p>
           <button className="primary wide" onClick={onTest} disabled={!testOn || starting !== null}>{starting === "pool" ? t("creating") : t("optTestTitle")}</button>
           {!testOn && <p className="note">{t("optTestOff")}</p>}
         </div>
-        <div className="option-card">
+        <div className="option-card" data-enter>
           <h3>{t("optOwnTitle")}</h3>
           <p>{t("optOwnText")}</p>
           {!connected && (
@@ -156,7 +157,7 @@ function CreateOwnVault({ awaiting, token, prov, connected, onBound, onDeploymen
   const period = periodText(t, p.period === "week" ? 7 * 86_400_000 : 86_400_000);
   const working = busy !== null;
   return (
-    <aside className="side-card" aria-label={t("ownVaultTitle")} aria-busy={working}>
+    <aside className="side-card" data-enter aria-label={t("ownVaultTitle")} aria-busy={working}>
       <h2 className="side-title">{t("ownVaultTitle")}</h2>
       <p className="side-text">{t("ownVaultText")}</p>
       <dl className="side-rows">
@@ -237,7 +238,7 @@ function VaultSide({ view, hit, queue, awaitingLabel, onStartOver, owner }: {
     const pct = view.budgetAda > 0 ? Math.min(100, (view.usedAda / view.budgetAda) * 100) : 0;
     const own = view.kind === "owner";
     return (
-      <aside className="side-card" aria-label={t(own ? "vaultTitleOwn" : "vaultTitle")}>
+      <aside className="side-card" data-enter aria-label={t(own ? "vaultTitleOwn" : "vaultTitle")}>
         <div className="side-top">
           <h2 className="side-title">{t(own ? "vaultTitleOwn" : "vaultTitle")}</h2>
           <span className="pill ok"><span className="dot" />{own ? t("pillOwn") : t("active")}</span>
@@ -272,7 +273,7 @@ function VaultSide({ view, hit, queue, awaitingLabel, onStartOver, owner }: {
     );
   }
   return (
-    <aside className="side-card" aria-busy="true" aria-label={t("vaultTitle")}>
+    <aside className="side-card" data-enter aria-busy="true" aria-label={t("vaultTitle")}>
       <h2 className="side-title">{t("preparing")}</h2>
       <p className="side-text">{queue ? t("queuePos", { n: queue }) : awaitingLabel ? t("verifying") : t("creatingOnPreprod")}</p>
       <div className="track indeterminate" aria-hidden="true"><div className="fill" /></div>
@@ -336,6 +337,7 @@ export function AgentChat({ prov, wallets, connected, connect, walletError, onDe
   const [closeError, setCloseError] = useState<string | null>(null);
   const [hit, setHit] = useState<RuleRowId | null>(null);
   const logRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
 
   const view = state?.status === "ready" ? state : null;
   const awaiting = state?.status === "awaiting_vault" ? state : null;
@@ -456,6 +458,9 @@ export function AgentChat({ prov, wallets, connected, connect, walletError, onDe
     } finally { setBusy(false); }
   };
 
+  const stage = mode === "online" && !sess ? "choose" : awaiting ? "awaiting" : view ? "ready" : "wait";
+  useEnter(stageRef, [stage]);
+
   const suggestions = [t("chipPay"), t("chipAttack", { addr: ATTACK_ADDRESS }), t("chipBudget")];
   const offline = mode === "offline" || !url;
   const ready = mode === "online" && !!view;
@@ -465,18 +470,18 @@ export function AgentChat({ prov, wallets, connected, connect, walletError, onDe
 
   if (mode === "online" && !sess) {
     return (
-      <>
+      <div className="agent-stage" ref={stageRef}>
         {notice && <p className="notice ok">{notice}</p>}
         {error && <p className="notice error">{error}</p>}
         <Chooser testOn={options.testVault.available} starting={starting} onTest={() => void begin("pool")} wallets={wallets}
           connected={connected} walletError={walletError} waiting={wantOwn} onOwn={pickOwn} need={need} />
-      </>
+      </div>
     );
   }
 
   return (
-    <div className="chat-grid">
-      <section className="chat-panel" aria-label={t("chatLabel")}>
+    <div className="chat-grid" ref={stageRef}>
+      <section className="chat-panel" data-enter aria-label={t("chatLabel")}>
         <header className="chat-head">
           <span className="avatar" aria-hidden="true"><LogoMark size={18} /></span>
           <div>

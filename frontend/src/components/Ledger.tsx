@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { explorerTx } from "../logic";
 import { useI18n } from "../i18n";
+import { truncateMiddle } from "../menu";
 import { timelineMeta } from "../timeline";
 import { gsap, ScrollTrigger } from "../motion/gsap";
 import { useGsap } from "../motion/hooks";
@@ -21,7 +22,7 @@ export function CopyHash({ hash }: { hash: string }) {
   const [done, setDone] = useState(false);
   return (
     <span className="hash">
-      <a className="mono" href={explorerTx(hash)} target="_blank" rel="noreferrer" title={hash}>{hash.slice(0, 8)}…{hash.slice(-6)}</a>
+      <a className="mono" href={explorerTx(hash)} target="_blank" rel="noreferrer" title={hash}>{truncateMiddle(hash, 8, 6)}</a>
       <button type="button" className="icon-btn" aria-label={t("copyHash")} title={t("copyTitle")}
         onClick={() => { void navigator.clipboard?.writeText(hash); setDone(true); setTimeout(() => setDone(false), 1200); }}>
         {done ? t("copied") : (

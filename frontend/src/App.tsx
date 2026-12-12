@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { readVaultState, type VaultState } from "@agentvault/off-chain";
 import { config } from "./config";
 import { buildProvider } from "./provider";
@@ -11,6 +11,8 @@ import { AgentChat } from "./views/AgentChat";
 import { routeHref, useRoute, type Route } from "./route";
 import { visiblePoll } from "./poll";
 import { Logo } from "./components/Logo";
+import { MobileMenu } from "./components/MobileMenu";
+import { useEnter } from "./motion/hooks";
 import { demoDeployment } from "./demo";
 import { shortAddress } from "./insight";
 import { fmtAda, periodText, recipCount, useI18n, type Key } from "./i18n";
@@ -108,7 +110,33 @@ export function App() {
     t("protoShort", { n: p.feeBps / 100 }),
   ].join(" · ");
   const goConsole = () => { location.hash = routeHref.console; };
+  const consoleRef = useRef<HTMLDivElement>(null);
+  useEnter(consoleRef, [tab, route]);
   const tabLabel = TABS.find((x) => x.id === tab)!.label;
+
+  const navLinks = ([["welcome", "navHome"], ["agent", "navAgent"], ["console", "navConsole"]] as [Route, Key][]).map(([r, k]) => (
+    <a key={r} href={routeHref[r]} className={r === route ? "active" : ""} aria-current={r === route ? "page" : undefined}>{t(k)}</a>
+  ));
+  const controls = (
+    <>
+      <div className="lang" role="group" aria-label={t("langLabel")}>
+        {(["en", "es"] as const).map((l) => (
+          <button key={l} type="button" className={l === lang ? "on" : ""} aria-pressed={l === lang} onClick={() => setLang(l)}>{l.toUpperCase()}</button>
+        ))}
+      </div>
+      <span className="net"><span className="dot ok" />{t("netPill")}</span>
+      {connected ? (
+        <button className="wallet" onClick={disconnect} title={`${connected.address}\n${t("disconnectTitle")}`}>
+          <span className="mono">{connected.adaBalance} ADA</span>
+          <span className="mono dim">{shortAddress(connected.address)}</span>
+        </button>
+      ) : wallets.length > 0 ? (
+        <button className="wallet-cta" onClick={() => { if (route !== "console") goConsole(); else connect(wallets[0].id); }}>{t("connectWallet")}</button>
+      ) : (
+        <a className="wallet-cta" href={routeHref.console}>{t("connectWallet")}</a>
+      )}
+    </>
+  );
 
   return (
     <>
@@ -116,28 +144,13 @@ export function App() {
         <div className="container bar">
           <a className="brand" href={routeHref.welcome} aria-label={t("homeLabel")}><Logo /></a>
           <nav className="links" aria-label={t("navLabel")}>
-            {([["welcome", "navHome"], ["agent", "navAgent"], ["console", "navConsole"]] as [Route, Key][]).map(([r, k]) => (
-              <a key={r} href={routeHref[r]} className={r === route ? "active" : ""} aria-current={r === route ? "page" : undefined}>{t(k)}</a>
-            ))}
+            {navLinks}
           </nav>
-          <div className="bar-right">
-            <div className="lang" role="group" aria-label={t("langLabel")}>
-              {(["en", "es"] as const).map((l) => (
-                <button key={l} type="button" className={l === lang ? "on" : ""} aria-pressed={l === lang} onClick={() => setLang(l)}>{l.toUpperCase()}</button>
-              ))}
-            </div>
-            <span className="net"><span className="dot ok" />{t("netPill")}</span>
-            {connected ? (
-              <button className="wallet" onClick={disconnect} title={`${connected.address}\n${t("disconnectTitle")}`}>
-                <span className="mono">{connected.adaBalance} ADA</span>
-                <span className="mono dim">{shortAddress(connected.address)}</span>
-              </button>
-            ) : wallets.length > 0 ? (
-              <button className="wallet-cta" onClick={() => { if (route !== "console") goConsole(); else connect(wallets[0].id); }}>{t("connectWallet")}</button>
-            ) : (
-              <a className="wallet-cta" href={routeHref.console}>{t("connectWallet")}</a>
-            )}
-          </div>
+          <div className="bar-right">{controls}</div>
+          <MobileMenu route={route}>
+            <nav className="sheet-nav" aria-label={t("navLabel")}>{navLinks}</nav>
+            <div className="sheet-controls">{controls}</div>
+          </MobileMenu>
         </div>
       </header>
 
@@ -214,7 +227,7 @@ export function App() {
                   <button key={x.id} role="tab" aria-selected={x.id === tab} className={x.id === tab ? "navitem active" : "navitem"} onClick={() => setTab(x.id)}>{t(x.label)}</button>
                 ))}
               </nav>
-              <div className="console-body">
+              <div className="console-body" ref={consoleRef}>
                 {!connected && wallets.length === 0 && (
                   <div className="gate">
                     <strong>{t("gateNoWalletTitle")}</strong>
@@ -235,7 +248,7 @@ export function App() {
                 {connected && !connected.networkOk && <p className="notice error">{t("notPreprod")}</p>}
                 {error && <p className="notice error">{error}</p>}
 
-                <div className="console-head">
+                <div className="console-head" data-enter>
                   <h3>{t(tabLabel)}</h3>
                   {deployments.length > 0 && (
                     <div className="row wrap vaultbar">
@@ -247,6 +260,7 @@ export function App() {
                     </div>
                   )}
                 </div>
+                <div className="tab-pane" key={tab} data-enter>
                 {tab === "create" && (
                   <CreateVault disabled={!ownerReady}
                     onCreate={async (policy, onStep) => {
@@ -270,6 +284,7 @@ export function App() {
                     onApply={() => applyRevoke(prov!, connected!.wallet, selected!.deployment)}
                     onClose={() => closeVault(prov!, connected!.wallet, selected!.deployment)} />
                 )}
+                </div>
               </div>
             </div>
           </div>
