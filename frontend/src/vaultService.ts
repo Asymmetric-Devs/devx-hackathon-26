@@ -94,6 +94,19 @@ export async function createVaultFlow(args: {
   }
 
   const hashes: string[] = [];
+  const toStored = (deployment: VaultDeployment): StoredVault => {
+    const vault = deriveVault(deployment);
+    return {
+      id: `${deployment.walletSeed.txHash}#${deployment.walletSeed.outputIndex}`,
+      createdAt: new Date().toISOString(),
+      network: NETWORK,
+      vaultAddress: vault.wallet.address,
+      policyId: vault.wallet.unit.slice(0, 56),
+      ownerAddress: args.ownerAddress,
+      deployment,
+      createTxs: [...hashes],
+    };
+  };
   const deployment = await createVault(
     ownerInput(provider, wallet),
     {
@@ -111,18 +124,10 @@ export async function createVaultFlow(args: {
       onStep(step, "done", hash);
       return hash;
     },
+    // The vault exists from here on: keep it even if the funding tx fails.
+    (d) => addDeployment(toStored(d)),
   );
-  const vault = deriveVault(deployment);
-  const stored: StoredVault = {
-    id: `${deployment.walletSeed.txHash}#${deployment.walletSeed.outputIndex}`,
-    createdAt: new Date().toISOString(),
-    network: NETWORK,
-    vaultAddress: vault.wallet.address,
-    policyId: vault.wallet.unit.slice(0, 56),
-    ownerAddress: args.ownerAddress,
-    deployment,
-    createTxs: hashes,
-  };
+  const stored = toStored(deployment);
   addDeployment(stored);
   return stored;
 }

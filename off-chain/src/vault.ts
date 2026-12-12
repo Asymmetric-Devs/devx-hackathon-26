@@ -1302,11 +1302,14 @@ export async function createVault(
   input: VaultTxInput,
   args: CreateVaultArgs & { fundLovelace: number },
   submit: (built: BuiltTx, step: "settings" | "mint" | "fund") => Promise<string>,
+  /** Called once the vault exists (after the mint), before the funding tx: keep the deployment so a failed funding step leaves a vault that can still be funded or closed. */
+  onVaultCreated?: (deployment: VaultDeployment) => void,
 ): Promise<VaultDeployment> {
   const first = await buildCreateVaultSettings(input, args);
   await submit(first.built, "settings");
   const second = await buildCreateVaultWallet(input, { ...args, settingsSeed: first.settingsSeed });
   const mintTx = await submit(second.built, "mint");
+  onVaultCreated?.(second.deployment);
   await waitForVaultUtxo(input.provider, second.deployment, mintTx);
   const fund = await buildDeposit(input, second.deployment, args.fundLovelace);
   const fundTx = await submit(fund, "fund");
