@@ -6,6 +6,7 @@ import { localizeValidation, useI18n, type Key, type T } from "../i18n";
 import { explorerTx } from "../logic";
 import { DEMO_SUPPLIER } from "../demo";
 import type { CreateStep } from "../vaultService";
+import { errorText } from "../walletSync";
 
 export interface CreateVaultProps {
   onCreate?: (policy: Policy, onStep: (step: CreateStep, phase: "signing" | "done", txHash?: string) => void) => Promise<StoredVault>;
@@ -50,7 +51,7 @@ export function CreateVault({ onCreate, disabled }: CreateVaultProps) {
       const d = await onCreate(r.policy, (step, phase, txHash) => setSteps((p) => ({ ...p, [step]: { phase, txHash } })));
       setCreated(d);
     } catch (err) {
-      setStatus(err instanceof Error ? err.message : String(err));
+      setStatus(errorText(err));
     } finally {
       setBusy(false);
     }

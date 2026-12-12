@@ -12,7 +12,7 @@ import { fmtBalance, fmtNum, periodText, ruleText, timeUntilResetT, useI18n, typ
 import { LogoMark } from "../components/Logo";
 import { explorerTx } from "../logic";
 import { addDeployment, listDeployments, removeDeployment } from "../deployments";
-import { closeVault, createVaultFlow, type CreateStep, type Provider } from "../vaultService";
+import { closeVault, createVaultFlow, errorText, type CreateStep, type Provider } from "../vaultService";
 import type { ConnectedWallet } from "../wallet";
 import type { StoredVault } from "../types";
 
@@ -150,7 +150,7 @@ function CreateOwnVault({ awaiting, token, prov, connected, onBound, onDeploymen
       setStored(v); onDeploymentsChanged();
       await verify(v);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(errorText(e));
       setBusy(null);
     }
   };
@@ -448,7 +448,7 @@ export function AgentChat({ prov, wallets, connected, connect, walletError, onDe
       clearToken(); setSess(null); setState(null); setTurns([]); setHit(null);
       setNotice(floatBack ? t("closedOwn") : t("closedKeepFloat"));
     } catch (e) {
-      setCloseError(e instanceof Error ? e.message : String(e));
+      setCloseError(errorText(e));
     } finally { setClosing(false); }
   };
 

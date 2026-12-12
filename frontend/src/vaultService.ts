@@ -14,6 +14,7 @@ import {
   type VaultTxInput,
 } from "@agentvault/off-chain";
 import { config } from "./config";
+import { waitForWalletToSee } from "./walletSync";
 import { DEFAULT_APPLY_DELAY_MS, DEMO_PAYMENT_LOVELACE, explainRejection, toVaultPolicy, type AttackKind } from "./logic";
 import { blockedSpender, describeTx, SPENDER_REASONS, type TxContext, type TxSummary } from "./insight";
 import { addDeployment, loadAgentMnemonic, saveAgentMnemonic } from "./deployments";
@@ -45,6 +46,8 @@ async function signSubmitWait(provider: Provider, built: BuiltTx): Promise<strin
   await waitForTx(provider, built.txHash);
   return built.txHash;
 }
+
+export { errorText, waitForWalletToSee } from "./walletSync";
 
 const ownerInput = (provider: Provider, wallet: BrowserWallet): VaultTxInput => ({
   provider,
@@ -104,6 +107,7 @@ export async function createVaultFlow(args: {
     async (built, step) => {
       onStep(step, "signing");
       const hash = await signSubmitWait(provider, built);
+      await waitForWalletToSee(wallet, hash);
       hashes.push(hash);
       onStep(step, "done", hash);
       return hash;
