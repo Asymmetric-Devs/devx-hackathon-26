@@ -245,6 +245,16 @@ h1 { font-size: 48px; line-height: 1.1; letter-spacing: -.025em; font-weight: 60
 .steps .done .step-mark { border-color: var(--accepted); background: var(--accepted); }
 .steps .todo { color: var(--muted); }
 .steps a { margin-left: auto; font-size: 13px; }
+.create-takes { margin: 0; }
+.creation { display: grid; gap: var(--s3); }
+.creation-head { display: flex; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; font-size: 14px; font-weight: 600; }
+.creation-total { color: var(--muted); font-weight: 500; }
+.timer { font-variant-numeric: tabular-nums; }
+.lace-waiting { display: flex; gap: var(--s2) var(--s3); align-items: center; flex-wrap: wrap; padding: 10px 12px; font-size: 14px; color: var(--warning); background: #FFFAEB; border: 1px solid #FEDF89; border-radius: var(--radius-control); }
+.lace-waiting .step-mark { border-color: var(--warning); background: var(--warning); animation: pulse 1s ease-in-out infinite; }
+.steps .waiting .step-mark { border-color: var(--accent); background: var(--accent-soft); animation: pulse 1.6s ease-in-out infinite; }
+.steps .phase { font-style: normal; font-size: 13px; }
+.stuck-hint { flex-basis: 100%; margin: 0; padding-left: 20px; font-size: 13px; color: var(--warning); }
 @keyframes pulse { 50% { opacity: .35; } }
 
 /* ---------- footer ---------- */

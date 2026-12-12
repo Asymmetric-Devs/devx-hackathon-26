@@ -3,21 +3,15 @@ import type { Policy, PolicyForm, StoredVault } from "../types";
 import { validatePolicyForm } from "../validation";
 import { shortAddress } from "../insight";
 import { localizeValidation, useI18n, type Key, type T } from "../i18n";
-import { explorerTx } from "../logic";
 import { DEMO_SUPPLIER } from "../demo";
-import type { CreateStep } from "../vaultService";
+import type { CreateStep, StepPhase } from "../vaultService";
+import { CreationProgress, useCreationProgress } from "../components/CreationProgress";
 import { errorText } from "../walletSync";
 
 export interface CreateVaultProps {
-  onCreate?: (policy: Policy, onStep: (step: CreateStep, phase: "signing" | "done", txHash?: string) => void) => Promise<StoredVault>;
+  onCreate?: (policy: Policy, onStep: (step: CreateStep, phase: StepPhase, txHash?: string) => void) => Promise<StoredVault>;
   disabled?: boolean;
 }
-
-const STEPS: { id: CreateStep; label: Key }[] = [
-  { id: "settings", label: "stepSettings" },
-  { id: "mint", label: "stepMint" },
-  { id: "fund", label: "stepFund" },
-];
 
 function summary(t: T, f: PolicyForm): string {
   const n = f.recipients.length;
@@ -34,7 +28,7 @@ export function CreateVault({ onCreate, disabled }: CreateVaultProps) {
   const [recipient, setRecipient] = useState("");
   const [errors, setErrors] = useState<Partial<Record<keyof PolicyForm, string>>>({});
   const [status, setStatus] = useState<string | null>(null);
-  const [steps, setSteps] = useState<Partial<Record<CreateStep, { phase: "signing" | "done"; txHash?: string }>>>({});
+  const progress = useCreationProgress();
   const [created, setCreated] = useState<StoredVault | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -46,14 +40,14 @@ export function CreateVault({ onCreate, disabled }: CreateVaultProps) {
     if (!r.ok) return setErrors(r.errors);
     setErrors({});
     if (!onCreate) return setStatus(t("notWired"));
-    setBusy(true); setSteps({}); setCreated(null); setStatus(null);
+    setBusy(true); progress.begin(); setCreated(null); setStatus(null);
     try {
-      const d = await onCreate(r.policy, (step, phase, txHash) => setSteps((p) => ({ ...p, [step]: { phase, txHash } })));
+      const d = await onCreate(r.policy, progress.onStep);
       setCreated(d);
     } catch (err) {
       setStatus(errorText(err));
     } finally {
-      setBusy(false);
+      progress.end(); setBusy(false);
     }
   };
 
@@ -102,22 +96,9 @@ export function CreateVault({ onCreate, disabled }: CreateVaultProps) {
         )}
       </div>
       <div className="summary" aria-live="polite"><span className="label">{t("fSummary")}</span>{summary(t, form)}</div>
-      <button type="submit" className="primary" disabled={disabled || busy}>{busy ? t("fCreating") : t("fCreate")}</button>
-      {Object.keys(steps).length > 0 && (
-        <ol className="steps">
-          {STEPS.map((st) => {
-            const s = steps[st.id];
-            return (
-              <li key={st.id} className={s?.phase ?? "todo"}>
-                <span className="step-mark" aria-hidden="true" />
-                <span className="step-label">{t(st.label)}</span>
-                {s?.phase === "signing" && <em className="muted">{t("signHint")}</em>}
-                {s?.phase === "done" && s.txHash && <a className="mono" href={explorerTx(s.txHash)} target="_blank" rel="noreferrer">{s.txHash.slice(0, 16)}…</a>}
-              </li>
-            );
-          })}
-        </ol>
-      )}
+      <button type="submit" className="primary" disabled={disabled || busy} title={t("createTakes")}>{busy ? t("fCreating") : t("fCreate")}</button>
+      <p className="help create-takes">{t("createTakes")}</p>
+      <CreationProgress progress={progress} />
       {status && <p className="notice error">{status}</p>}
       {created && (
         <div className="notice ok">

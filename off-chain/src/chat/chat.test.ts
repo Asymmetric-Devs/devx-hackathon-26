@@ -8,7 +8,7 @@ import { createKeyReader } from "./keys.js";
 import { Mutex, PaymentCap, RateLimiter } from "./limits.js";
 import { createChatServer, type SessionSummary } from "./server.js";
 import { ownerMemoryStorage, OwnerSessionStore, SUGGESTED_POLICY } from "./owner-sessions.js";
-import { memoryStorage, type Visitor, VaultPool } from "./visitors.js";
+import { memoryStorage, REFILL_FULL_MS, REFILL_SHORT_MS, refillDelayMs, type Visitor, VaultPool } from "./visitors.js";
 import { createTools, type StatusSummary, type VaultOps } from "./tools.js";
 import { parseChatBody, validateAmountAda, validateRecipient } from "./validate.js";
 import { VaultPreCheckError } from "../vault.js";
@@ -326,6 +326,21 @@ describe("vault pool", () => {
     await h.release();
     await flush();
     expect(h.pool.readyCount()).toBe(2);
+  });
+
+  it("only needs a refill (a chain read) while below its target, and checks a full pool rarely", async () => {
+    const h = make(1);
+    expect(h.pool.needsRefill()).toBe(true);
+    expect(refillDelayMs(h.pool)).toBe(REFILL_SHORT_MS);
+    void h.pool.refill();
+    await flush();
+    await h.release();
+    await flush();
+    expect(h.pool.needsRefill()).toBe(false);
+    expect(refillDelayMs(h.pool)).toBe(REFILL_FULL_MS);
+    expect(REFILL_FULL_MS).toBeGreaterThan(REFILL_SHORT_MS);
+    h.pool.claim("tok-aaaaaaaaaaaaaaaa");
+    expect(h.pool.needsRefill()).toBe(true);
   });
 
   it("hands a ready vault over at once and refills in the background", async () => {

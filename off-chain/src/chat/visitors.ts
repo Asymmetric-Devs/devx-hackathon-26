@@ -119,6 +119,11 @@ export class VaultPool {
     return Object.values(this.state.sessions);
   }
 
+  /** True while the pool is below its target (or visitors wait): only then does a refill touch the chain. */
+  needsRefill(): boolean {
+    return this.state.pool.length < this.opts.size + this.state.waiting.length;
+  }
+
   /** Hand a vault to a new session at once, or queue it while the pool is empty. */
   claim(token: string): Claim {
     if (this.liveCount() + this.state.waiting.length >= this.opts.maxLive) return { status: "full" };
@@ -195,3 +200,13 @@ export class VaultPool {
     }
   }
 }
+
+/**
+ * How long to wait before the next background refill check. A full pool needs
+ * no chain reads at all, so it is checked rarely; a short pool (or a failed
+ * creation) is retried sooner, because each retry builds a tx and reads the
+ * sponsor's UTxOs from the provider.
+ */
+export const REFILL_SHORT_MS = 2 * 60_000;
+export const REFILL_FULL_MS = 5 * 60_000;
+export const refillDelayMs = (pool: Pick<VaultPool, "needsRefill">): number => (pool.needsRefill() ? REFILL_SHORT_MS : REFILL_FULL_MS);

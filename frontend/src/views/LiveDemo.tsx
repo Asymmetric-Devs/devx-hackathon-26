@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { deriveVault, readVaultState, type VaultState } from "@agentvault/off-chain";
 import { demoDeployment } from "../demo";
+import { visiblePoll } from "../poll";
 import { useI18n } from "../i18n";
 import { vaultActivity, type ActivityItem, type Provider } from "../vaultService";
 
-const POLL_MS = 20_000;
+// Blockfrost budget: ~5 requests per refresh, one visible tab ~300/hour at 60 s. Hidden tabs do not poll.
+const POLL_MS = 60_000;
 export const demoVaultAddress = deriveVault(demoDeployment).wallet.address;
 
 /** Live read of the bundled Preprod demo vault. Needs a provider, never a wallet. */
@@ -31,9 +33,9 @@ export function useDemoVault(provider: Provider | null) {
 
   useEffect(() => {
     void reload();
-    const t = setInterval(() => void reload(), POLL_MS);
+    const stop = visiblePoll(() => void reload(), POLL_MS);
     const c = setInterval(() => setNow(Date.now()), 30_000);
-    return () => { clearInterval(t); clearInterval(c); };
+    return () => { stop(); clearInterval(c); };
   }, [reload]);
 
   return { state, activity, error, loading, now, reload };

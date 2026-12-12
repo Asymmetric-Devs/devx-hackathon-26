@@ -15,7 +15,7 @@ import { runCleanup } from "./cleanup.js";
 import { Mutex, PaymentCap, RateLimiter } from "./limits.js";
 import { createProvisioner, DEFAULT_SPONSOR_CONFIG, visitorOps } from "./provisioner.js";
 import { createChatServer } from "./server.js";
-import { fileStorage, VaultPool } from "./visitors.js";
+import { fileStorage, refillDelayMs, VaultPool } from "./visitors.js";
 
 // `just agent-server`: the AI agent chat endpoint with a vault per visitor.
 //
@@ -198,10 +198,20 @@ async function main() {
   if (pool && provisioner) {
     const live = pool;
     const prov = provisioner;
-    // The pool fills whether or not the Gemini key is set; retry failures every minute.
+    // The pool fills whether or not the Gemini key is set. Request budget: a full
+    // pool reads nothing from the chain, so it is only checked every 5 min (claims
+    // and queued tokens trigger a refill on their own); a short pool, or one whose
+    // creation failed, is retried every 2 min (each try costs a few provider requests).
+    const scheduleRefill = () => {
+      setTimeout(() => {
+        const work = live.needsRefill() ? live.refill() : Promise.resolve();
+        void work.finally(scheduleRefill);
+      }, refillDelayMs(live)).unref();
+    };
     void live.refill();
-    setInterval(() => void live.refill(), 60_000).unref();
+    scheduleRefill();
     const idleMs = num(process.env.VAULT_IDLE_HOURS, 6) * 3_600_000;
+    // Local scan of sessions; the chain is only touched when an idle vault is closed.
     setInterval(
       () => void runCleanup({ pool: live, idleMs, close: prov.close, log }).then((c) => c.length && log(`closed ${c.length} idle vault(s)`)),
       10 * 60_000,

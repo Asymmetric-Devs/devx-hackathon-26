@@ -10,6 +10,7 @@ import { Ledger } from "./components/Ledger";
 import { AgentChat } from "./views/AgentChat";
 import { Flow } from "./components/Flow";
 import { routeHref, useRoute, type Route } from "./route";
+import { visiblePoll } from "./poll";
 import { Logo } from "./components/Logo";
 import { demoDeployment } from "./demo";
 import { shortAddress } from "./insight";
@@ -23,7 +24,9 @@ import {
   vaultActivity, type ActivityItem, type Provider,
 } from "./vaultService";
 
-const POLL_MS = 20_000;
+// Blockfrost budget: a refresh is about 5 provider requests, so one visible tab
+// costs ~300 requests/hour at 60 s (it was ~2,000+ at 20 s). Hidden tabs do not poll.
+const POLL_MS = 60_000;
 
 const TABS = [
   { id: "create", label: "tabCreate" },
@@ -37,6 +40,7 @@ const REPO_URL = "https://github.com/Asymmetric-Devs/devx-hackathon-26";
 
 export function App() {
   const { t, lang, setLang, locale } = useI18n();
+  const route = useRoute();
   const provider = useMemo(() => buildProvider(), []);
   const { connected, error, connect, disconnect } = useWallet();
   const [tab, setTab] = useState<Tab>("create");
@@ -71,13 +75,14 @@ export function App() {
 
   useEffect(() => {
     setState(null); setActivity(null); setStateError(null);
-    void reload();
-    const t = setInterval(() => void reload(), POLL_MS);
+    // Only the console shows this vault, so only the console reads or polls it.
+    if (route === "console") void reload();
+    const stop = route === "console" ? visiblePoll(() => void reload(), POLL_MS) : () => undefined;
     const c = setInterval(() => setNow(Date.now()), 30_000);
-    return () => { clearInterval(t); clearInterval(c); };
-  }, [reload]);
+    return () => { stop(); clearInterval(c); };
+  }, [reload, route]);
 
-  const demo = useDemoVault(prov);
+  const demo = useDemoVault(route === "welcome" ? prov : null);
 
   const ownerReady = !!connected && connected.networkOk && !!prov;
   const wallets = installedWallets();
@@ -95,7 +100,6 @@ export function App() {
     t("feeCapShort", { a: fmtAda(p.maxNetworkFee, locale) }),
     t("protoShort", { n: p.feeBps / 100 }),
   ].join(" · ");
-  const route = useRoute();
   const goConsole = () => { location.hash = routeHref.console; };
   const tabLabel = TABS.find((x) => x.id === tab)!.label;
 

@@ -12,7 +12,8 @@ import { fmtBalance, fmtNum, periodText, ruleText, timeUntilResetT, useI18n, typ
 import { LogoMark } from "../components/Logo";
 import { explorerTx } from "../logic";
 import { addDeployment, listDeployments, removeDeployment } from "../deployments";
-import { closeVault, createVaultFlow, errorText, type CreateStep, type Provider } from "../vaultService";
+import { closeVault, createVaultFlow, errorText, type Provider } from "../vaultService";
+import { CreationProgress, useCreationProgress } from "../components/CreationProgress";
 import type { ConnectedWallet } from "../wallet";
 import type { StoredVault } from "../types";
 
@@ -49,11 +50,6 @@ function useHealth(url: string): { mode: ChatAvailability; health: Health | "unr
   return { mode, health };
 }
 
-const STEPS: { id: CreateStep; label: Key }[] = [
-  { id: "settings", label: "stepSettings" },
-  { id: "mint", label: "stepMint" },
-  { id: "fund", label: "stepFund" },
-];
 
 /** The two ways in, side by side. */
 function Chooser({ testOn, starting, onTest, wallets, connected, walletError, waiting, onOwn, need }: {
@@ -110,7 +106,7 @@ function CreateOwnVault({ awaiting, token, prov, connected, onBound, onDeploymen
   const { t, locale } = useI18n();
   const p = awaiting.policy;
   const [fund, setFund] = useState(String(p.fundAda));
-  const [steps, setSteps] = useState<Partial<Record<CreateStep, { phase: "signing" | "done"; txHash?: string }>>>({});
+  const progress = useCreationProgress();
   const [stored, setStored] = useState<StoredVault | null>(null);
   const [busy, setBusy] = useState<"create" | "verify" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -139,19 +135,21 @@ function CreateOwnVault({ awaiting, token, prov, connected, onBound, onDeploymen
 
   const create = async () => {
     if (!ready || fundAda === null) return;
-    setBusy("create"); setError(null); setSteps({});
+    setBusy("create"); setError(null); progress.begin();
     try {
       const v = await createVaultFlow({
         provider: prov!, wallet: connected!.wallet, ownerAddress: connected!.address,
         policy: toPolicy(p, awaiting.supplierAddress, fundAda),
         agent: { address: awaiting.agentAddress, floatLovelace: Math.round(p.agentFloatAda * 1_000_000) },
-        onStep: (step, phase, txHash) => setSteps((prev) => ({ ...prev, [step]: { phase, txHash } })),
+        onStep: progress.onStep,
       });
       setStored(v); onDeploymentsChanged();
       await verify(v);
     } catch (e) {
       setError(errorText(e));
       setBusy(null);
+    } finally {
+      progress.end();
     }
   };
 
@@ -179,24 +177,14 @@ function CreateOwnVault({ awaiting, token, prov, connected, onBound, onDeploymen
       {stored ? (
         <button className="primary wide" onClick={() => void verify(stored)} disabled={working}>{busy === "verify" ? t("verifying") : t("retryVerify")}</button>
       ) : (
-        <button className="primary wide" onClick={() => void create()} disabled={!ready || working || fundAda === null}>{busy === "create" ? t("ownVaultBusy") : t("ownVaultBtn")}</button>
+        <>
+          <button className="primary wide" onClick={() => void create()} disabled={!ready || working || fundAda === null} title={t("createTakes")}>{busy === "create" ? t("ownVaultBusy") : t("ownVaultBtn")}</button>
+          <p className="help create-takes">{t("createTakes")}</p>
+        </>
       )}
-      {Object.keys(steps).length > 0 && (
-        <ol className="steps">
-          {STEPS.map((st) => {
-            const s = steps[st.id];
-            return (
-              <li key={st.id} className={s?.phase ?? "todo"}>
-                <span className="step-mark" aria-hidden="true" />
-                <span className="step-label">{t(st.label)}</span>
-                {s?.phase === "signing" && <em className="muted">{t("signHint")}</em>}
-                {s?.phase === "done" && s.txHash && <a className="mono" href={explorerTx(s.txHash)} target="_blank" rel="noreferrer">{s.txHash.slice(0, 16)}…</a>}
-              </li>
-            );
-          })}
-          {busy === "verify" && <li className="signing"><span className="step-mark" aria-hidden="true" /><span className="step-label">{t("verifying")}</span></li>}
-        </ol>
-      )}
+      <CreationProgress progress={progress}>
+        {busy === "verify" && <li className="signing"><span className="step-mark" aria-hidden="true" /><span className="step-label">{t("verifying")}</span></li>}
+      </CreationProgress>
       {error && <p className="notice error">{error}</p>}
       <div className="side-foot"><button className="link" onClick={onStartOver} disabled={working}>{t("startOver")}</button></div>
     </aside>

@@ -17,6 +17,7 @@ import { config } from "./config";
 import { chainPayer } from "./walletSync";
 import { DEFAULT_APPLY_DELAY_MS, DEMO_PAYMENT_LOVELACE, explainRejection, toVaultPolicy, type AttackKind } from "./logic";
 import { blockedSpender, describeTx, SPENDER_REASONS, type TxContext, type TxSummary } from "./insight";
+import { cachedTxInfo, createTxInfoCache, type TxInfoCache } from "./txCache";
 import { addDeployment, loadAgentMnemonic, saveAgentMnemonic } from "./deployments";
 import type { Policy, StoredVault } from "./types";
 
@@ -40,8 +41,9 @@ export async function waitForTx(provider: Provider, txHash: string, timeoutMs = 
   throw new Error(`Transaction ${txHash} was not confirmed in time`);
 }
 
-async function signSubmitWait(provider: Provider, built: BuiltTx): Promise<string> {
+async function signSubmitWait(provider: Provider, built: BuiltTx, onSigned?: () => void): Promise<string> {
   await built.sign();
+  onSigned?.();
   await built.submit();
   await waitForTx(provider, built.txHash);
   return built.txHash;
@@ -68,6 +70,13 @@ export async function agentWallet(provider: Provider, mnemonic: string[]): Promi
 }
 
 export type CreateStep = "settings" | "mint" | "fund";
+/**
+ * What a creation step is doing. "preparing": building or reading the chain
+ * (no user action); "signing": the wallet is waiting for the user;
+ * "confirming": submitted, waiting for the chain; "done": confirmed.
+ */
+export type StepPhase = "preparing" | "signing" | "confirming" | "done";
+const NEXT_STEP: Record<CreateStep, CreateStep | null> = { settings: "mint", mint: "fund", fund: null };
 
 /**
  * Run the 3 creation txs, reporting each one as it confirms. By default it
@@ -81,7 +90,7 @@ export async function createVaultFlow(args: {
   ownerAddress: string;
   policy: Policy;
   agent?: { address: string; floatLovelace?: number };
-  onStep: (step: CreateStep, phase: "signing" | "done", txHash?: string) => void;
+  onStep: (step: CreateStep, phase: StepPhase, txHash?: string) => void;
 }): Promise<StoredVault> {
   const { provider, wallet, policy, onStep } = args;
   let agentAddress: string;
@@ -93,6 +102,7 @@ export async function createVaultFlow(args: {
     saveAgentMnemonic(agentAddress, words);
   }
 
+  onStep("settings", "preparing");
   const hashes: string[] = [];
   const toStored = (deployment: VaultDeployment): StoredVault => {
     const vault = deriveVault(deployment);
@@ -119,9 +129,12 @@ export async function createVaultFlow(args: {
     },
     async (built, step) => {
       onStep(step, "signing");
-      const hash = await signSubmitWait(provider, built);
+      const hash = await signSubmitWait(provider, built, () => onStep(step, "confirming"));
       hashes.push(hash);
       onStep(step, "done", hash);
+      // Until the next tx is built and handed to the wallet there is nothing to sign.
+      const next = NEXT_STEP[step];
+      if (next) onStep(next, "preparing");
       return hash;
     },
     // The vault exists from here on: keep it even if the funding tx fails.
@@ -226,13 +239,18 @@ export function vaultContext(d: VaultDeployment, labels: { supplier?: string } =
   return { vault: deriveVault(d).wallet.address, labels: map, recipients, treasury: d.treasuryAddress };
 }
 
-/** The newest vault transactions with a one-line summary each (summary is null if the tx cannot be read). */
+const txInfoCache: TxInfoCache<Awaited<ReturnType<Provider["fetchTxInfo"]>>> = createTxInfoCache();
+
+/**
+ * The newest vault transactions with a one-line summary each (summary is null if the tx cannot be read).
+ * Request budget: one history call per poll; the per-tx lookups are cached by hash, so only new txs cost a request.
+ */
 export async function vaultActivity(provider: Provider, d: VaultDeployment, limit = 8): Promise<ActivityItem[]> {
   const ctx = vaultContext(d);
   const items = (await vaultHistory(provider, ctx.vault)).slice(0, limit);
   return Promise.all(items.map(async (h) => {
     try {
-      return { txHash: h.txHash, time: h.time, summary: describeTx(await provider.fetchTxInfo(h.txHash), ctx) };
+      return { txHash: h.txHash, time: h.time, summary: describeTx(await cachedTxInfo(provider, h.txHash, txInfoCache), ctx) };
     } catch {
       return { txHash: h.txHash, time: h.time, summary: null };
     }
