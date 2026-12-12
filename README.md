@@ -80,14 +80,13 @@ CardanoStream composes audited-pattern primitives from IOG's [contracts-library]
 
 ### Cardano Preprod Deployment
 
-> Preprod script addresses, policy IDs, and CIP-33 reference script UTxOs will be populated here upon Preprod deployment.
+Deployed on Cardano **Preprod** testnet (Settings launch transaction: [`340d46a1...ce44a507`](https://preprod.cardanoscan.io/transaction/340d46a19cc062f83dd2746997f91ca23e7e8aefdea04a7657d4a204ce44a507), `fee_bps = 40`, `min_fee = 1.5 ADA`, `pause_protocol = false`):
 
-| Contract / Instance | Network | Policy ID / Script Hash | Script Address / Reference |
+| Contract / Instance | Network | Policy ID / Script Hash | Script Address / Explorer |
 |---|---|---|---|
-| `Settings` (`ProtocolSettings`) | Preprod | *Pending deployment* | *Pending deployment* |
-| `stream_vault` (parameterized) | Preprod | *Pending deployment* | *Pending deployment* |
-| `SmartWallet` (demo treasury) | Preprod | *Pending deployment* | *Pending deployment* |
-| `payroll_guard` (parameterized) | Preprod | *Pending deployment* | *Pending deployment* |
+| `Settings` (`ProtocolSettings`) | Preprod | `41813ca235c302b310693b7d4412bc41b7492e2665c2c0f77b6236ad` | `addr_test1wpqcz09zxhps9vcsdyah63qjh3qmwjfwyeju9s8h0d3rdtgsjc22d` |
+| `stream_vault` (parameterized) | Preprod | `d0653be35b435763cd3d8bb42430150349fc46c92c0dff1045d21b95` | `addr_test1wrgx2wlrtdp4wc7d8k9mgfpsz5p5nlzxeykqmlcsghfph9g64d239` |
+| `payroll_guard` (blueprint template) | Preprod | `495ac7dce6d2213b48e0ff94f78429540fe2df0be5abeb3c9be7464a` | Parameterized per corporate `SmartWallet` instance |
 
 ## Off-Chain CLI & Local Devnet
 

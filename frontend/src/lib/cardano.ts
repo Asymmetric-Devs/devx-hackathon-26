@@ -9,6 +9,7 @@ import {
   type ActiveStream,
   addressToCredential,
   type ChainClient,
+  chainTime,
   decodeSettings,
   findSettingsUtxo,
   type OpenStreamSpec,
@@ -42,15 +43,26 @@ export type ConnectedWalletState = {
   wallet: BrowserWallet;
 };
 
+export const PREPROD_SETTINGS_POLICY_ID =
+  "41813ca235c302b310693b7d4412bc41b7492e2665c2c0f77b6236ad";
+export const PREPROD_SETTINGS_TOKEN_NAME = "73657474696e6773";
+export const PREPROD_SETTINGS_ADDRESS =
+  "addr_test1wpqcz09zxhps9vcsdyah63qjh3qmwjfwyeju9s8h0d3rdtgsjc22d";
+export const PREPROD_STREAM_VAULT_POLICY_ID =
+  "d0653be35b435763cd3d8bb42430150349fc46c92c0dff1045d21b95";
+
 export function loadProviderConfig(): ProviderSettingsConfig {
   const defaults: ProviderSettingsConfig = {
     network: (import.meta.env.VITE_CARDANO_NETWORK || "preprod") as CardanoNetworkName,
-    providerType: (import.meta.env.VITE_PROVIDER_TYPE || "demeter") as ProviderType,
+    providerType: (import.meta.env.VITE_PROVIDER_TYPE || "blockfrost") as ProviderType,
     providerKey: import.meta.env.VITE_PROVIDER_KEY || "",
     indexerUrl: import.meta.env.VITE_INDEXER_URL || "http://localhost:8080/api/v1/",
-    settingsPolicyId: import.meta.env.VITE_SETTINGS_POLICY_ID || "",
-    settingsTokenName: import.meta.env.VITE_SETTINGS_TOKEN_NAME || "73657474696e6773",
-    settingsAddress: import.meta.env.VITE_SETTINGS_ADDRESS || "",
+    settingsPolicyId:
+      import.meta.env.VITE_SETTINGS_POLICY_ID || PREPROD_SETTINGS_POLICY_ID,
+    settingsTokenName:
+      import.meta.env.VITE_SETTINGS_TOKEN_NAME || PREPROD_SETTINGS_TOKEN_NAME,
+    settingsAddress:
+      import.meta.env.VITE_SETTINGS_ADDRESS || PREPROD_SETTINGS_ADDRESS,
     streamVaultRefUtxo: import.meta.env.VITE_STREAM_VAULT_REF_UTXO || "",
   };
 
@@ -58,7 +70,15 @@ export function loadProviderConfig(): ProviderSettingsConfig {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (!saved) return defaults;
     const parsed = JSON.parse(saved) as Partial<ProviderSettingsConfig>;
-    return { ...defaults, ...parsed };
+    return {
+      ...defaults,
+      ...parsed,
+      providerKey: parsed.providerKey || defaults.providerKey,
+      settingsPolicyId: parsed.settingsPolicyId || defaults.settingsPolicyId,
+      settingsTokenName:
+        parsed.settingsTokenName || defaults.settingsTokenName,
+      settingsAddress: parsed.settingsAddress || defaults.settingsAddress,
+    };
   } catch {
     return defaults;
   }
@@ -176,10 +196,18 @@ export async function fetchLiveProtocolData(
   return { params: state.current, streams };
 }
 
+export type LiveOpenStreamDraft = {
+  beneficiaryAddress: string;
+  amountLovelace: bigint;
+  durationMs: number;
+  cliffMs: number;
+  cancellable: boolean;
+};
+
 export async function executeLiveOpenStreams(
   config: ProviderSettingsConfig,
   connected: ConnectedWalletState,
-  specs: Array<Omit<OpenStreamSpec, "employer">>,
+  drafts: LiveOpenStreamDraft[],
 ): Promise<string> {
   const settingsRef = settingsRefFromConfig(config);
   if (!settingsRef) throw new Error("Missing deployed Settings reference.");
@@ -197,9 +225,19 @@ export async function executeLiveOpenStreams(
     settings: settingsRef,
   });
   const employer = addressToCredential(connected.address);
-  const built = await vault.openStreams(
-    specs.map((s) => ({ ...s, employer })),
-  );
+  // Anchor startTime to latest on-chain block time so zero-cliff streams are claimable immediately after confirmation.
+  const now = await chainTime(provider);
+  const specs: OpenStreamSpec[] = drafts.map((d) => ({
+    employer,
+    beneficiary: addressToCredential(d.beneficiaryAddress),
+    vesting: [{ policyId: "", assetName: "", total: d.amountLovelace }],
+    startTime: now,
+    cliffTime: now + d.cliffMs,
+    endTime: now + d.durationMs,
+    recoveryTime: now + d.durationMs + 30 * 86_400_000,
+    cancellable: d.cancellable,
+  }));
+  const built = await vault.openStreams(specs);
   await built.sign();
   await built.submit();
   return built.txHash;

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CheckCircle2, Info, X } from "lucide-react";
 import {
-  addressToCredential,
   computeCancelOwedBundle,
   computeProtocolFee,
   computeStreamId,
@@ -20,6 +19,7 @@ import {
   formatShortHash,
   hasLiveProviderConfig,
   loadProviderConfig,
+  PREPROD_STREAM_VAULT_POLICY_ID,
   saveProviderConfig,
 } from "./lib/cardano";
 import {
@@ -99,13 +99,17 @@ export function App() {
     INITIAL_PROTOCOL_PARAMS,
   );
   const [streams, setStreams] = useState<LabeledStream[]>(() =>
-    createInitialSandboxStreams(Date.now()),
+    hasLiveProviderConfig(loadProviderConfig())
+      ? []
+      : createInitialSandboxStreams(Date.now()),
   );
   const [treasury, setTreasury] = useState<SandboxTreasurySnapshot>(
     INITIAL_SANDBOX_TREASURY,
   );
   const [receipts, setReceipts] = useState<ReceiptRecord[]>(() =>
-    createInitialReceipts(Date.now()),
+    hasLiveProviderConfig(loadProviderConfig())
+      ? []
+      : createInitialReceipts(Date.now()),
   );
   const [busyStreamId, setBusyStreamId] = useState<string | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
@@ -150,7 +154,7 @@ export function App() {
           live.streams.map((s, idx) => ({
             ...s,
             label: `On-chain Stream #${idx + 1}`,
-            department: "Preprod Ledger",
+            department: `Cardano ${cfg.network}`,
             beneficiaryDisplay: formatShortHash(s.datum.beneficiary.hash, 8, 6),
             employerDisplay: formatShortHash(s.datum.employer.hash, 8, 6),
             role: "both",
@@ -175,12 +179,21 @@ export function App() {
     [t],
   );
 
+  // When booting directly into Live Preprod (e.g. via frontend/.env.local), sync chain on mount.
+  useEffect(() => {
+    if (mode === "live" && hasLiveProviderConfig(providerConfig)) {
+      void syncLiveChain(providerConfig);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const handleToggleMode = (next: AppMode) => {
     if (next === "sandbox") {
       setMode("sandbox");
       setProtocolParams(INITIAL_PROTOCOL_PARAMS);
       setStreams(createInitialSandboxStreams(Date.now()));
       setTreasury(INITIAL_SANDBOX_TREASURY);
+      setReceipts(createInitialReceipts(Date.now()));
       setToast({
         tone: "info",
         title: t.toasts.sandboxTitle,
@@ -189,6 +202,8 @@ export function App() {
       return;
     }
     setMode("live");
+    setStreams([]);
+    setReceipts([]);
     void syncLiveChain(providerConfig);
   };
 
@@ -223,12 +238,31 @@ export function App() {
           wallet,
           stream.utxo,
         );
+        setReceipts((prev) => [
+          {
+            id: `live-claim-${Date.now()}`,
+            kind: "claim",
+            timestampMs: Date.now(),
+            amountAda: formatLovelaceAsAda(
+              computeStreamSnapshot(
+                stream.datum,
+                stream.utxo.output.amount,
+                Date.now(),
+              ).claimableLovelace,
+            ),
+            counterparty: stream.label,
+            txHash,
+            note: "Submitted to Cardano Preprod (~20s confirmation)",
+            noteEs: "Enviada a Cardano Preprod (~20s para confirmar)",
+          },
+          ...prev,
+        ]);
         setToast({
           tone: "success",
           title: t.toasts.claimLiveTitle,
-          detail: `Tx ${formatShortHash(txHash, 12, 8)} · Cardano ${providerConfig.network}`,
+          detail: `Tx ${formatShortHash(txHash, 12, 8)} · Cardano ${providerConfig.network} (~20s)`,
         });
-        await syncLiveChain(providerConfig);
+        window.setTimeout(() => void syncLiveChain(providerConfig), 25_000);
         return;
       }
 
@@ -330,22 +364,35 @@ export function App() {
         setWalletModalOpen(true);
         throw new Error("Connect a CIP-30 wallet first to submit on Preprod.");
       }
-      const specs = inputs.map((i) => ({
-        beneficiary: addressToCredential(i.beneficiaryAddress),
-        vesting: [{ policyId: "", assetName: "", total: i.amountLovelace }],
-        startTime: now,
-        cliffTime: now + i.cliffDays * DAY_MS,
-        endTime: now + i.durationDays * DAY_MS,
-        recoveryTime: now + (i.durationDays + 30) * DAY_MS,
+      const drafts = inputs.map((i) => ({
+        beneficiaryAddress: i.beneficiaryAddress,
+        amountLovelace: i.amountLovelace,
+        durationMs: i.durationMs,
+        cliffMs: i.cliffMs,
         cancellable: i.cancellable,
       }));
-      const txHash = await executeLiveOpenStreams(providerConfig, wallet, specs);
+      const txHash = await executeLiveOpenStreams(providerConfig, wallet, drafts);
+      setReceipts((prev) => [
+        {
+          id: `live-open-${Date.now()}`,
+          kind: "open_fee",
+          timestampMs: Date.now(),
+          amountAda: formatLovelaceAsAda(
+            inputs.reduce((s, i) => s + i.amountLovelace, 0n),
+          ),
+          counterparty: `${inputs.length} Preprod stream(s)`,
+          txHash,
+          note: "Submitted to Cardano Preprod (~20s confirmation)",
+          noteEs: "Enviada a Cardano Preprod (~20s para confirmar)",
+        },
+        ...prev,
+      ]);
       setToast({
         tone: "success",
         title: `${t.toasts.openedStreamsPrefix} ${inputs.length} ${inputs.length > 1 ? t.toasts.openedStreamsPlural : t.toasts.openedStreamsSingle}`,
-        detail: `Tx ${formatShortHash(txHash, 12, 8)} · FeeReceipt`,
+        detail: `Tx ${formatShortHash(txHash, 12, 8)} · FeeReceipt (~20s)`,
       });
-      await syncLiveChain(providerConfig);
+      window.setTimeout(() => void syncLiveChain(providerConfig), 25_000);
       return;
     }
 
@@ -389,9 +436,9 @@ export function App() {
           beneficiary: { kind: "key", hash: randomHex(28) },
           vesting: [{ policyId: "", assetName: "", total: item.amountLovelace }],
           startTime: now,
-          cliffTime: now + item.cliffDays * DAY_MS,
-          endTime: now + item.durationDays * DAY_MS,
-          recoveryTime: now + (item.durationDays + 30) * DAY_MS,
+          cliffTime: now + item.cliffMs,
+          endTime: now + item.durationMs,
+          recoveryTime: now + item.durationMs + 30 * DAY_MS,
           cancellable: item.cancellable,
         },
       };
@@ -438,12 +485,31 @@ export function App() {
         wallet,
         stream.utxo,
       );
+      setReceipts((prev) => [
+        {
+          id: `live-cancel-${Date.now()}`,
+          kind: "cancel_payout",
+          timestampMs: Date.now(),
+          amountAda: formatLovelaceAsAda(
+            computeStreamSnapshot(
+              stream.datum,
+              stream.utxo.output.amount,
+              Date.now(),
+            ).claimableLovelace,
+          ),
+          counterparty: stream.label,
+          txHash,
+          note: "CancelEarly submitted to Cardano Preprod (~20s)",
+          noteEs: "Cancelación enviada a Cardano Preprod (~20s)",
+        },
+        ...prev,
+      ]);
       setToast({
         tone: "success",
         title: t.toasts.cancelLiveTitle,
-        detail: `Tx ${formatShortHash(txHash, 12, 8)} · CancelPayoutReceipt`,
+        detail: `Tx ${formatShortHash(txHash, 12, 8)} · CancelPayoutReceipt (~20s)`,
       });
-      await syncLiveChain(providerConfig);
+      window.setTimeout(() => void syncLiveChain(providerConfig), 25_000);
       return;
     }
 
@@ -553,7 +619,11 @@ export function App() {
             onBackToLanding={navigateToLanding}
             mode={mode}
             network={providerConfig.network}
-            streamVaultHash={SANDBOX_VAULT_HASH}
+            streamVaultHash={
+              mode === "live"
+                ? PREPROD_STREAM_VAULT_POLICY_ID
+                : SANDBOX_VAULT_HASH
+            }
             payrollGuardHash={SANDBOX_GUARD_HASH}
             incomingCount={incomingStreams.length}
             outgoingCount={streams.length}
@@ -628,6 +698,8 @@ export function App() {
                 />
               ) : route.tab === "payroll" ? (
                 <PayrollTreasuryView
+                  mode={mode}
+                  connectedAddress={wallet?.address}
                   streams={streams}
                   treasury={treasury}
                   protocolParams={protocolParams}

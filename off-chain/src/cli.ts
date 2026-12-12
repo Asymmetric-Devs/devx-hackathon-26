@@ -12,8 +12,8 @@ import {
   waitForTx,
   waitUntil,
 } from "./node.js";
-import { chainTime, launchSettings } from "./settings.js";
-import { addressToCredential } from "./streams.js";
+import { chainTime, launchSettings, settingsRefFor } from "./settings.js";
+import { addressToCredential, streamVaultAddress, streamVaultPolicyId } from "./streams.js";
 
 async function printStatus(): Promise<void> {
   if (!hasBundledBlueprint()) {
@@ -92,10 +92,11 @@ async function settingsInit(applyDelay: number, feeBps: number): Promise<void> {
     console.log(`Funded ${address.slice(0, 20)}... from the devnet faucet.`);
   }
 
+  const network = await resolveNetwork(env, provider);
   const { built, deployment } = await launchSettings({
     provider,
     wallet,
-    network: await resolveNetwork(env, provider),
+    network,
     applyDelay,
     params: { feeBps },
   });
@@ -103,7 +104,15 @@ async function settingsInit(applyDelay: number, feeBps: number): Promise<void> {
   await built.submit();
   await waitForTx(provider, built.txHash, address);
   saveDeployment(deployment);
+  const ref = settingsRefFor(deployment, env.networkId);
+  const vaultPolicy = streamVaultPolicyId(ref);
+  const vaultAddr = streamVaultAddress(ref, env.networkId);
   console.log(`Settings launched (fee_bps=${feeBps}, tx=${built.txHash}).`);
+  console.log(`  Settings Policy ID:   ${ref.policyId}`);
+  console.log(`  Settings Token Name:  ${ref.tokenName}`);
+  console.log(`  Settings Address:     ${ref.address}`);
+  console.log(`  stream_vault Policy:  ${vaultPolicy}`);
+  console.log(`  stream_vault Address: ${vaultAddr}`);
 }
 
 async function setPaused(paused: boolean): Promise<void> {

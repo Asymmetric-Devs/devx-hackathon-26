@@ -19,21 +19,26 @@ import {
   parsePayrollCsv,
   SAMPLE_BATCH_CSV,
 } from "../lib/csvPayroll";
-import type { SandboxTreasurySnapshot } from "../types";
+import type { AppMode, SandboxTreasurySnapshot } from "../types";
+
+const DAY_MS = 86_400_000;
+const MINUTE_MS = 60_000;
 
 export type NewStreamInput = {
   label: string;
   department: string;
   beneficiaryAddress: string;
   amountLovelace: bigint;
-  durationDays: number;
-  cliffDays: number;
+  durationMs: number;
+  cliffMs: number;
   cancellable: boolean;
   fundFromTreasury: boolean;
 };
 
 type CreateStreamModalProps = {
   open: boolean;
+  mode: AppMode;
+  connectedAddress?: string;
   initialTab?: "single" | "batch";
   onClose: () => void;
   protocolParams: StreamProtocolParams;
@@ -43,6 +48,8 @@ type CreateStreamModalProps = {
 
 export function CreateStreamModal({
   open,
+  mode,
+  connectedAddress,
   initialTab = "single",
   onClose,
   protocolParams,
@@ -51,14 +58,17 @@ export function CreateStreamModal({
 }: CreateStreamModalProps) {
   const { t, locale } = useI18n();
   const [tab, setTab] = useState<"single" | "batch">(initialTab);
+  const [durationUnit, setDurationUnit] = useState<"days" | "minutes">(() =>
+    mode === "live" ? "minutes" : "days",
+  );
   const [label, setLabel] = useState("Core Engineer — Monthly Stream");
   const [department, setDepartment] = useState("Engineering");
   const [beneficiaryAddress, setBeneficiaryAddress] = useState(
     "addr_test1qz8k5m9p2r4t6v8w0y2z4a6c8e0g2i4k6m8p0r2t4v6w8y0z2a4c6e8g0i",
   );
-  const [amountAda, setAmountAda] = useState("1500");
-  const [durationDays, setDurationDays] = useState("30");
-  const [cliffDays, setCliffDays] = useState("0");
+  const [amountAda, setAmountAda] = useState("20");
+  const [durationValue, setDurationValue] = useState("30");
+  const [cliffValue, setCliffValue] = useState("0");
   const [cancellable, setCancellable] = useState(true);
   const [fundFromTreasury, setFundFromTreasury] = useState(true);
   const [csvText, setCsvText] = useState("");
@@ -70,8 +80,24 @@ export function CreateStreamModal({
     if (open) {
       setTab(initialTab);
       setError(null);
+      if (mode === "live") {
+        setDurationUnit("minutes");
+        setDurationValue("5");
+        setCliffValue("0");
+        setAmountAda("20");
+        setFundFromTreasury(false);
+        if (connectedAddress) {
+          setBeneficiaryAddress(connectedAddress);
+        }
+      } else {
+        setDurationUnit("days");
+        setDurationValue("30");
+        setCliffValue("0");
+        setAmountAda("1500");
+        setFundFromTreasury(true);
+      }
     }
-  }, [open, initialTab]);
+  }, [open, initialTab, mode, connectedAddress]);
 
   const parsedBatch: ParsedPayrollRow[] = useMemo(
     () => (tab === "batch" ? parsePayrollCsv(csvText) : []),
@@ -124,10 +150,11 @@ export function CreateStreamModal({
       ? singleLovelace + singleFee
       : batchSummary.totalPrincipal + batchSummary.totalFees;
 
+  const isSandboxTreasury = mode === "sandbox" && fundFromTreasury;
   const exceedsPeriodCap =
-    fundFromTreasury && totalRequested > remainingPeriodBudget;
+    isSandboxTreasury && totalRequested > remainingPeriodBudget;
   const exceedsBalance =
-    fundFromTreasury && totalRequested > treasury.lovelaceBalance;
+    isSandboxTreasury && totalRequested > treasury.lovelaceBalance;
   const validBatchCount = parsedBatch.filter((r) => !r.error).length;
 
   const handleFileUpload = (file: File | undefined) => {
@@ -149,8 +176,9 @@ export function CreateStreamModal({
     }
 
     if (tab === "single") {
-      const dur = Number(durationDays);
-      const cliff = Number(cliffDays);
+      const dur = Number(durationValue);
+      const cliff = Number(cliffValue);
+      const unitMs = durationUnit === "minutes" ? MINUTE_MS : DAY_MS;
       if (!beneficiaryAddress.trim().startsWith("addr")) {
         setError(t.createModal.errAddr);
         return;
@@ -160,11 +188,11 @@ export function CreateStreamModal({
         return;
       }
       if (!Number.isFinite(dur) || dur <= 0) {
-        setError(t.createModal.errDuration);
+        setError(t.createModal.errDurationMin);
         return;
       }
       if (!Number.isFinite(cliff) || cliff < 0 || cliff > dur) {
-        setError(t.createModal.errCliff);
+        setError(t.createModal.errCliffRange);
         return;
       }
       if (exceedsPeriodCap) {
@@ -186,10 +214,10 @@ export function CreateStreamModal({
             department: department.trim() || "Operations",
             beneficiaryAddress: beneficiaryAddress.trim(),
             amountLovelace: singleLovelace,
-            durationDays: dur,
-            cliffDays: cliff,
+            durationMs: Math.round(dur * unitMs),
+            cliffMs: Math.round(cliff * unitMs),
             cancellable,
-            fundFromTreasury,
+            fundFromTreasury: isSandboxTreasury,
           },
         ]);
         onClose();
@@ -230,10 +258,10 @@ export function CreateStreamModal({
           department: "Batch Payroll",
           beneficiaryAddress: r.beneficiaryAddress,
           amountLovelace: r.amountLovelace,
-          durationDays: r.durationDays,
-          cliffDays: r.cliffDays,
+          durationMs: Math.round(r.durationDays * DAY_MS),
+          cliffMs: Math.round(r.cliffDays * DAY_MS),
           cancellable: r.cancellable,
-          fundFromTreasury,
+          fundFromTreasury: isSandboxTreasury,
         })),
       );
       onClose();
@@ -308,15 +336,21 @@ export function CreateStreamModal({
               </button>
             </div>
 
-            <label className="inline-flex cursor-pointer items-center gap-2 text-[12.5px] font-medium text-[var(--ink-secondary)]">
-              <input
-                type="checkbox"
-                checked={fundFromTreasury}
-                onChange={(e) => setFundFromTreasury(e.target.checked)}
-                className="h-4 w-4 rounded border-[var(--border-strong)] accent-[var(--accent-cobalt)]"
-              />
-              {t.createModal.fundViaTreasury}
-            </label>
+            {mode === "sandbox" ? (
+              <label className="inline-flex cursor-pointer items-center gap-2 text-[12.5px] font-medium text-[var(--ink-secondary)]">
+                <input
+                  type="checkbox"
+                  checked={fundFromTreasury}
+                  onChange={(e) => setFundFromTreasury(e.target.checked)}
+                  className="h-4 w-4 rounded border-[var(--border-strong)] accent-[var(--accent-cobalt)]"
+                />
+                {t.createModal.fundViaTreasury}
+              </label>
+            ) : (
+              <span className="font-mono-tabular text-[11px] text-[var(--ink-muted)]">
+                {t.createModal.liveWalletHint}
+              </span>
+            )}
           </div>
 
           {error ? (
@@ -354,8 +388,17 @@ export function CreateStreamModal({
               </div>
 
               <label className="block">
-                <span className="mb-1 block text-[12px] font-medium text-[var(--ink-secondary)]">
-                  {t.createModal.labelBeneficiary}
+                <span className="mb-1 flex items-center justify-between text-[12px] font-medium text-[var(--ink-secondary)]">
+                  <span>{t.createModal.labelBeneficiary}</span>
+                  {connectedAddress ? (
+                    <button
+                      type="button"
+                      onClick={() => setBeneficiaryAddress(connectedAddress)}
+                      className="font-mono-tabular text-[11px] font-semibold text-[var(--accent-chrono)] hover:underline"
+                    >
+                      {t.createModal.useMyWallet}
+                    </button>
+                  ) : null}
                 </span>
                 <input
                   type="text"
@@ -365,6 +408,41 @@ export function CreateStreamModal({
                   className="font-mono-tabular w-full rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-[12px] text-[var(--ink-primary)]"
                 />
               </label>
+
+              <div className="flex items-center justify-end">
+                <div className="inline-flex border border-[var(--border-hairline)] bg-[var(--bg-canvas)] font-mono-tabular text-[10.5px]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDurationUnit("minutes");
+                      setDurationValue("5");
+                      setCliffValue("0");
+                    }}
+                    className={`px-2.5 py-1 font-semibold uppercase ${
+                      durationUnit === "minutes"
+                        ? "bg-[var(--ink-primary)] text-[var(--bg-surface)]"
+                        : "text-[var(--ink-secondary)]"
+                    }`}
+                  >
+                    {t.createModal.unitMinutes}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDurationUnit("days");
+                      setDurationValue("30");
+                      setCliffValue("0");
+                    }}
+                    className={`border-l border-[var(--border-hairline)] px-2.5 py-1 font-semibold uppercase ${
+                      durationUnit === "days"
+                        ? "bg-[var(--ink-primary)] text-[var(--bg-surface)]"
+                        : "text-[var(--ink-secondary)]"
+                    }`}
+                  >
+                    {t.createModal.unitDays}
+                  </button>
+                </div>
+              </div>
 
               <div className="grid grid-cols-3 gap-3">
                 <label className="block">
@@ -382,25 +460,29 @@ export function CreateStreamModal({
                 </label>
                 <label className="block">
                   <span className="mb-1 block text-[12px] font-medium text-[var(--ink-secondary)]">
-                    {t.createModal.labelDuration}
+                    {durationUnit === "minutes"
+                      ? t.createModal.labelDurationMinutes
+                      : t.createModal.labelDurationDays}
                   </span>
                   <input
                     type="number"
                     min="1"
-                    value={durationDays}
-                    onChange={(e) => setDurationDays(e.target.value)}
+                    value={durationValue}
+                    onChange={(e) => setDurationValue(e.target.value)}
                     className="font-mono-tabular w-full rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-[13px] text-[var(--ink-primary)]"
                   />
                 </label>
                 <label className="block">
                   <span className="mb-1 block text-[12px] font-medium text-[var(--ink-secondary)]">
-                    {t.createModal.labelCliff}
+                    {durationUnit === "minutes"
+                      ? t.createModal.labelCliffMinutes
+                      : t.createModal.labelCliffDays}
                   </span>
                   <input
                     type="number"
                     min="0"
-                    value={cliffDays}
-                    onChange={(e) => setCliffDays(e.target.value)}
+                    value={cliffValue}
+                    onChange={(e) => setCliffValue(e.target.value)}
                     className="font-mono-tabular w-full rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-[13px] text-[var(--ink-primary)]"
                   />
                 </label>

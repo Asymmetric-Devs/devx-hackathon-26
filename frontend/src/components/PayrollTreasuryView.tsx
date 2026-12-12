@@ -15,12 +15,14 @@ import {
 
 import { useI18n } from "../i18n";
 import { formatShortHash } from "../lib/cardano";
-import type { LabeledStream, SandboxTreasurySnapshot } from "../types";
+import type { AppMode, LabeledStream, SandboxTreasurySnapshot } from "../types";
 import { CreateStreamModal, type NewStreamInput } from "./CreateStreamModal";
 import { EarlyCancelModal } from "./EarlyCancelModal";
 import { LiveStreamCounter } from "./LiveAdaCounter";
 
 type PayrollTreasuryViewProps = {
+  mode: AppMode;
+  connectedAddress?: string;
   streams: LabeledStream[];
   treasury: SandboxTreasurySnapshot;
   protocolParams: StreamProtocolParams;
@@ -31,6 +33,8 @@ type PayrollTreasuryViewProps = {
 };
 
 export function PayrollTreasuryView({
+  mode,
+  connectedAddress,
   streams,
   treasury,
   protocolParams,
@@ -332,6 +336,8 @@ export function PayrollTreasuryView({
 
       <CreateStreamModal
         open={createModalTab !== null}
+        mode={mode}
+        connectedAddress={connectedAddress}
         initialTab={createModalTab ?? "single"}
         onClose={() => setCreateModalTab(null)}
         protocolParams={protocolParams}
