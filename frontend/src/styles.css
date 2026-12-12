@@ -299,3 +299,23 @@ h1 { font-size: 48px; line-height: 1.1; letter-spacing: -.025em; font-weight: 60
   .foot-grid { grid-template-columns: 1fr; }
   .foot-links { flex-wrap: wrap; }
 }
+
+/* ---------- routes: welcome, agent page ---------- */
+.links a.active { color: var(--text); box-shadow: 0 2px 0 var(--accent); padding-bottom: 4px; }
+.welcome-hero { padding: 112px 0 120px; }
+.welcome-hero .hero-copy { max-width: 760px; margin-bottom: var(--s6); }
+.welcome-hero h1 { font-size: 60px; }
+.cta-row { display: flex; gap: var(--s3); flex-wrap: wrap; }
+.cta-main { min-height: 48px; padding: 12px 24px; font-size: 16px; }
+.cta-note { margin-top: var(--s4); color: var(--muted); font-size: 14px; }
+.agent-page { padding-top: var(--s5); }
+.btn-back { display: inline-block; margin-bottom: var(--s4); color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 500; }
+.btn-back::before { content: "\2190  "; }
+.btn-back:hover { color: var(--accent); }
+@media (max-width: 720px) {
+  .welcome-hero { padding: var(--s7) 0 var(--s7); }
+  .welcome-hero h1 { font-size: 36px; }
+  .cta-row { flex-direction: column; }
+  .cta-main { width: 100%; }
+}
+.con-note { margin-top: var(--s2); }

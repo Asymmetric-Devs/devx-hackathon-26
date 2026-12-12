@@ -9,6 +9,7 @@ import { VaultOverview, activityRows } from "./views/VaultOverview";
 import { Ledger } from "./components/Ledger";
 import { AgentChat } from "./views/AgentChat";
 import { Flow } from "./components/Flow";
+import { routeHref, useRoute, type Route } from "./route";
 import { Logo } from "./components/Logo";
 import { demoDeployment } from "./demo";
 import { shortAddress } from "./insight";
@@ -94,18 +95,19 @@ export function App() {
     t("feeCapShort", { a: fmtAda(p.maxNetworkFee, locale) }),
     t("protoShort", { n: p.feeBps / 100 }),
   ].join(" · ");
+  const route = useRoute();
+  const goConsole = () => { location.hash = routeHref.console; };
   const tabLabel = TABS.find((x) => x.id === tab)!.label;
 
   return (
     <>
       <header className="topbar">
         <div className="container bar">
-          <a className="brand" href="#top" aria-label={t("homeLabel")}><Logo /></a>
+          <a className="brand" href={routeHref.welcome} aria-label={t("homeLabel")}><Logo /></a>
           <nav className="links" aria-label={t("navLabel")}>
-            <a href="#agent">{t("navAgent")}</a>
-            <a href="#how">{t("navHow")}</a>
-            <a href="#ledger">{t("navActivity")}</a>
-            <a href="#console">{t("navConsole")}</a>
+            {([["welcome", "navHome"], ["agent", "navAgent"], ["console", "navConsole"]] as [Route, Key][]).map(([r, k]) => (
+              <a key={r} href={routeHref[r]} className={r === route ? "active" : ""} aria-current={r === route ? "page" : undefined}>{t(k)}</a>
+            ))}
           </nav>
           <div className="bar-right">
             <div className="lang" role="group" aria-label={t("langLabel")}>
@@ -120,27 +122,33 @@ export function App() {
                 <span className="mono dim">{shortAddress(connected.address)}</span>
               </button>
             ) : wallets.length > 0 ? (
-              <button className="wallet-cta" onClick={() => connect(wallets[0].id)}>{t("connectWallet")}</button>
+              <button className="wallet-cta" onClick={() => { if (route !== "console") goConsole(); else connect(wallets[0].id); }}>{t("connectWallet")}</button>
             ) : (
-              <a className="wallet-cta" href="#console">{t("connectWallet")}</a>
+              <a className="wallet-cta" href={routeHref.console}>{t("connectWallet")}</a>
             )}
           </div>
         </div>
       </header>
 
-      <main id="top">
-        <section className="hero" id="agent">
+      <main>
+        {route === "welcome" && (
+          <>
+        <section className="hero welcome-hero">
           <div className="container">
             <div className="hero-copy">
               <h1>{t("heroTitle")}</h1>
               <p className="sub">{t("heroSub")}</p>
             </div>
+            <div className="cta-row">
+              <a className="btn primary cta-main" href={routeHref.agent}>{t("ctaTry")}</a>
+              <a className="btn cta-main" href={routeHref.console}>{t("ctaCreate")}</a>
+            </div>
+            <p className="cta-note">{t("noWalletLine")}</p>
             {config.network !== "preprod" && <p className="notice error">{t("networkWarn")}</p>}
-            <AgentChat />
           </div>
         </section>
 
-        <section className="section" id="how">
+        <section className="section">
           <div className="container">
             <h2>{t("howTitle")}</h2>
             <p className="section-sub">{t("howSub")}</p>
@@ -148,7 +156,7 @@ export function App() {
           </div>
         </section>
 
-        <section className="section tinted" id="demo">
+        <section className="section tinted">
           <div className="container demo-grid">
             <div>
               <h2>{t("demoTitle")}</h2>
@@ -165,7 +173,7 @@ export function App() {
           </div>
         </section>
 
-        <section className="section" id="ledger">
+        <section className="section">
           <div className="container">
             <div className="section-row">
               <div>
@@ -178,10 +186,30 @@ export function App() {
           </div>
         </section>
 
-        <section className="section tinted console-section" id="console">
+          </>
+        )}
+        {route === "agent" && (
+          <>
+        <section className="hero agent-page">
+          <div className="container">
+            <a className="btn-back" href={routeHref.welcome}>{t("backHome")}</a>
+            <div className="hero-copy">
+              <h1>{t("agentPageTitle")}</h1>
+              <p className="sub">{t("agentPageSub")}</p>
+            </div>
+            {config.network !== "preprod" && <p className="notice error">{t("networkWarn")}</p>}
+            <AgentChat />
+          </div>
+        </section>
+          </>
+        )}
+        {route === "console" && (
+          <>
+        <section className="section tinted console-section">
           <div className="container">
             <h2>{t("conTitle")}</h2>
             <p className="section-sub">{t("conSub")}</p>
+            <p className="section-sub con-note">{t("conWalletNote")} <a href="https://docs.cardano.org/cardano-testnets/tools/faucet" target="_blank" rel="noreferrer">{t("faucetLink")}</a>.</p>
             <div className="console">
               <nav className="console-nav" aria-label={t("conNavLabel")} role="tablist">
                 {TABS.map((x) => (
@@ -248,6 +276,8 @@ export function App() {
             </div>
           </div>
         </section>
+          </>
+        )}
       </main>
 
       <footer className="foot">
