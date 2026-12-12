@@ -15,6 +15,7 @@ import {
 } from "@agentvault/off-chain";
 import { config } from "./config";
 import { chainPayer } from "./walletSync";
+import { txVisible, type TxWatchProvider } from "./txWatch";
 import { DEFAULT_APPLY_DELAY_MS, DEMO_PAYMENT_LOVELACE, explainRejection, toVaultPolicy, type AttackKind } from "./logic";
 import { blockedSpender, describeTx, SPENDER_REASONS, type TxContext, type TxSummary } from "./insight";
 import { cachedTxInfo, createTxInfoCache, type TxInfoCache } from "./txCache";
@@ -27,25 +28,25 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export type Provider = VaultProvider;
 
-/** Wait until a submitted tx is queryable (its outputs are what the next tx reads). */
-export async function waitForTx(provider: Provider, txHash: string, timeoutMs = 240_000): Promise<void> {
+/**
+ * Wait until a submitted tx is visible through the provider (its outputs are
+ * what the next tx reads). `addresses` (the owner's) give a second, faster
+ * view: see `txVisible`.
+ */
+export async function waitForTx(provider: Provider, txHash: string, timeoutMs = 240_000, addresses: string[] = []): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
-    try {
-      if ((await provider.fetchUTxOs(txHash)).length > 0) return;
-    } catch {
-      // not indexed yet
-    }
+    if (await txVisible(provider as unknown as TxWatchProvider, txHash, addresses)) return;
     await wait(3000);
   }
   throw new Error(`Transaction ${txHash} was not confirmed in time`);
 }
 
-async function signSubmitWait(provider: Provider, built: BuiltTx, onSigned?: () => void): Promise<string> {
+async function signSubmitWait(provider: Provider, built: BuiltTx, onSigned?: () => void, ownerAddress?: string): Promise<string> {
   await built.sign();
   onSigned?.();
   await built.submit();
-  await waitForTx(provider, built.txHash);
+  await waitForTx(provider, built.txHash, undefined, ownerAddress ? [ownerAddress] : []);
   return built.txHash;
 }
 
@@ -129,7 +130,7 @@ export async function createVaultFlow(args: {
     },
     async (built, step) => {
       onStep(step, "signing");
-      const hash = await signSubmitWait(provider, built, () => onStep(step, "confirming"));
+      const hash = await signSubmitWait(provider, built, () => onStep(step, "confirming"), args.ownerAddress);
       hashes.push(hash);
       onStep(step, "done", hash);
       // Until the next tx is built and handed to the wallet there is nothing to sign.
