@@ -291,7 +291,7 @@ export function CreateStreamModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="create-stream-title"
-        className="my-auto max-h-[88vh] w-full max-w-2xl overflow-y-auto border border-[var(--ink-primary)] bg-[var(--bg-surface)] text-[var(--ink-primary)]"
+        className="instrument-shell my-auto max-h-[88vh] w-full max-w-2xl overflow-y-auto text-[var(--ink-primary)]"
       >
         <div className="flex items-center justify-between border-b border-[var(--border-hairline)] px-5 py-4">
           <div>
@@ -316,17 +316,17 @@ export function CreateStreamModal({
 
         <form onSubmit={handleSubmit} className="space-y-4 p-5 text-[13px]">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="inline-flex border border-[var(--border-hairline)] bg-[var(--bg-canvas)] font-mono-tabular text-[11px]">
+            <div className="inline-flex rounded-[7px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-0.5 font-mono-tabular text-[11px]">
               <button
                 type="button"
                 onClick={() => {
                   setTab("single");
                   setError(null);
                 }}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 font-semibold uppercase ${
+                className={`inline-flex items-center gap-1.5 rounded-[5px] px-3 py-1.5 font-semibold uppercase transition-colors ${
                   tab === "single"
-                    ? "bg-[var(--ink-primary)] text-[var(--bg-surface)]"
-                    : "text-[var(--ink-secondary)]"
+                    ? "bg-[var(--ink-primary)] text-[var(--bg-surface)] shadow-xs"
+                    : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
                 }`}
               >
                 <Plus className="h-3.5 w-3.5" />
@@ -338,10 +338,10 @@ export function CreateStreamModal({
                   setTab("batch");
                   setError(null);
                 }}
-                className={`inline-flex items-center gap-1.5 border-l border-[var(--border-hairline)] px-3 py-1.5 font-semibold uppercase ${
+                className={`inline-flex items-center gap-1.5 rounded-[5px] px-3 py-1.5 font-semibold uppercase transition-colors ${
                   tab === "batch"
-                    ? "bg-[var(--ink-primary)] text-[var(--bg-surface)]"
-                    : "text-[var(--ink-secondary)]"
+                    ? "bg-[var(--ink-primary)] text-[var(--bg-surface)] shadow-xs"
+                    : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
                 }`}
               >
                 <FileSpreadsheet className="h-3.5 w-3.5" />
@@ -423,7 +423,7 @@ export function CreateStreamModal({
               </label>
 
               <div className="flex items-center justify-end">
-                <div className="inline-flex border border-[var(--border-hairline)] bg-[var(--bg-canvas)] font-mono-tabular text-[10.5px]">
+                <div className="inline-flex rounded-[7px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-0.5 font-mono-tabular text-[10.5px]">
                   <button
                     type="button"
                     onClick={() => {
@@ -431,10 +431,10 @@ export function CreateStreamModal({
                       setDurationValue("5");
                       setCliffValue("0");
                     }}
-                    className={`px-2.5 py-1 font-semibold uppercase ${
+                    className={`rounded-[5px] px-2.5 py-1 font-semibold uppercase transition-colors ${
                       durationUnit === "minutes"
-                        ? "bg-[var(--ink-primary)] text-[var(--bg-surface)]"
-                        : "text-[var(--ink-secondary)]"
+                        ? "bg-[var(--ink-primary)] text-[var(--bg-surface)] shadow-xs"
+                        : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
                     }`}
                   >
                     {t.createModal.unitMinutes}
@@ -446,10 +446,10 @@ export function CreateStreamModal({
                       setDurationValue("30");
                       setCliffValue("0");
                     }}
-                    className={`border-l border-[var(--border-hairline)] px-2.5 py-1 font-semibold uppercase ${
+                    className={`rounded-[5px] px-2.5 py-1 font-semibold uppercase transition-colors ${
                       durationUnit === "days"
-                        ? "bg-[var(--ink-primary)] text-[var(--bg-surface)]"
-                        : "text-[var(--ink-secondary)]"
+                        ? "bg-[var(--ink-primary)] text-[var(--bg-surface)] shadow-xs"
+                        : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
                     }`}
                   >
                     {t.createModal.unitDays}
@@ -679,14 +679,14 @@ export function CreateStreamModal({
             <button
               type="button"
               onClick={onClose}
-              className="border border-[var(--border-hairline)] px-4 py-2 font-mono-tabular text-[11.5px] font-semibold text-[var(--ink-secondary)] uppercase hover:border-[var(--ink-primary)]"
+              className="rounded-[7px] border border-[var(--border-hairline)] px-4 py-2 font-mono-tabular text-[11.5px] font-semibold text-[var(--ink-secondary)] uppercase transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
             >
               {t.common.cancel}
             </button>
             <button
               type="submit"
               disabled={submitting || (tab === "batch" && validBatchCount === 0)}
-              className="border border-[var(--accent-chrono)] bg-[var(--accent-chrono)] px-5 py-2 font-mono-tabular text-[11.5px] font-semibold text-white uppercase hover:bg-[var(--accent-chrono-hover)] disabled:cursor-not-allowed disabled:opacity-40"
+              className="rounded-[7px] border border-[var(--accent-chrono)] bg-[var(--accent-chrono)] px-5 py-2 font-mono-tabular text-[11.5px] font-semibold text-white uppercase shadow-xs transition-all hover:bg-[var(--accent-chrono-hover)] active:translate-y-[0.5px] disabled:cursor-not-allowed disabled:opacity-40"
             >
               {submitting
                 ? (progressStage ?? t.createModal.submitting)

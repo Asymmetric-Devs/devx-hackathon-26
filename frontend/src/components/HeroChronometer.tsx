@@ -18,8 +18,8 @@ type HeroChronometerProps = {
 };
 
 /**
- * Pure Swiss mechanical chronograph dial (unobstructed hands & day indices)
- * paired with a recessed Braun-style digital BigInt aperture directly below.
+ * Machined-aluminum Swiss Chronograph instrument with live sweeping vermilion
+ * second hand, Braun OLED BigInt aperture, and tactile crown presets.
  */
 export function HeroChronometer({ onLaunchDesk }: HeroChronometerProps) {
   const { t, locale } = useI18n();
@@ -53,16 +53,16 @@ export function HeroChronometer({ onLaunchDesk }: HeroChronometerProps) {
   const progressRatio = Math.min(1, elapsedMs / TOTAL_DURATION_MS);
   const ratePerSec = TOTAL_LOVELACE / BigInt(DURATION_DAYS * 86_400);
 
-  // Real-time Swiss railway second hand angle (0..360 deg per 60s)
   const secondAngle = ((nowMs % 60_000) / 60_000) * 360;
-  // Vesting progress baton angle (0..360 deg over 30-day cycle)
   const vestingAngle = progressRatio * 360;
-  // Cliff marker at Day 5 of 30 (60 deg clockwise from 12 o'clock)
   const cliffAngle = (CLIFF_DAY / DURATION_DAYS) * 360;
 
-  const radius = 114;
+  const radius = 112;
   const circumference = 2 * Math.PI * radius;
   const arcOffset = circumference * (1 - progressRatio);
+
+  const formattedClaimable = formatLovelaceAsAda(claimableLovelace);
+  const [claimWhole, claimFrac] = formattedClaimable.split(".");
 
   const fmtAda = (lovelace: bigint, decimals = 2) =>
     Number(formatLovelaceAsAda(lovelace)).toLocaleString(
@@ -77,40 +77,47 @@ export function HeroChronometer({ onLaunchDesk }: HeroChronometerProps) {
   const dayMarkers = [0, 5, 10, 15, 20, 25];
 
   return (
-    <div className="flex h-full flex-col justify-between bg-[var(--bg-surface)]">
-      {/* Top Instrument Specification Strip */}
-      <div className="flex items-center justify-between gap-2 border-b border-[var(--border-hairline)] px-5 py-3 font-mono-tabular text-[10.5px]">
+    <div className="instrument-shell overflow-hidden">
+      {/* Top Machined Bezel Header */}
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]/70 px-5 py-3 font-mono-tabular text-[10.5px]">
         <span className="inline-flex items-center gap-2 tracking-[0.1em] text-[var(--ink-secondary)] uppercase">
           <span className="live-dot h-2 w-2 rounded-full bg-[var(--accent-chrono)]" />
           {t.landing.chronoHeader}
         </span>
-        <span className="font-semibold text-[var(--accent-chrono)]">
+        <span className="rounded-[4px] bg-[var(--accent-chrono-bg)] px-2 py-0.5 font-semibold text-[var(--accent-chrono)]">
           +{formatLovelaceAsAda(ratePerSec)} {t.common.perSec}
         </span>
       </div>
 
-      {/* Pure Unobstructed Circular Mechanical Swiss Chronograph Dial */}
-      <div className="flex flex-col items-center justify-center px-5 py-5">
-        <div className="relative w-full max-w-[248px]">
+      {/* Tactile Mechanical Dial Stage */}
+      <div className="flex flex-col items-center justify-center bg-[var(--bg-surface)] px-5 py-5">
+        <div className="relative w-full max-w-[238px]">
           <svg
             viewBox="0 0 280 280"
-            className="h-auto w-full select-none"
+            className="h-auto w-full drop-shadow-[0_6px_18px_rgba(17,17,18,0.08)] select-none"
             role="img"
             aria-label="Live Swiss mechanical chronograph showing continuous ADA linear vesting"
           >
-            {/* Outer machined bezel ring */}
+            <defs>
+              <linearGradient id="bezelRing" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="var(--bg-surface)" />
+                <stop offset="100%" stopColor="var(--bg-subtle)" />
+              </linearGradient>
+            </defs>
+
+            {/* Outer machined aluminum case */}
             <circle
               cx="140"
               cy="140"
-              r="134"
-              fill="var(--bg-canvas)"
-              stroke="var(--ink-primary)"
+              r="135"
+              fill="url(#bezelRing)"
+              stroke="var(--border-strong)"
               strokeWidth="1.5"
             />
             <circle
               cx="140"
               cy="140"
-              r="128"
+              r="126"
               fill="var(--bg-surface)"
               stroke="var(--border-hairline)"
               strokeWidth="1"
@@ -123,7 +130,7 @@ export function HeroChronometer({ onLaunchDesk }: HeroChronometerProps) {
               r={radius}
               fill="none"
               stroke="var(--border-hairline)"
-              strokeWidth="5"
+              strokeWidth="6"
             />
             <circle
               cx="140"
@@ -133,7 +140,8 @@ export function HeroChronometer({ onLaunchDesk }: HeroChronometerProps) {
               stroke={
                 isBeforeCliff ? "var(--accent-amber)" : "var(--ink-primary)"
               }
-              strokeWidth="5"
+              strokeWidth="6"
+              strokeLinecap="round"
               strokeDasharray={circumference}
               strokeDashoffset={arcOffset}
               transform="rotate(-90 140 140)"
@@ -147,21 +155,22 @@ export function HeroChronometer({ onLaunchDesk }: HeroChronometerProps) {
                 <line
                   key={i}
                   x1="140"
-                  y1={isMajor ? 18 : 22}
+                  y1={isMajor ? 21 : 25}
                   x2="140"
-                  y2={isMajor ? 31 : 28}
+                  y2={isMajor ? 33 : 30}
                   stroke={isMajor ? "var(--ink-primary)" : "var(--ink-muted)"}
                   strokeWidth={isMajor ? "2" : "1"}
+                  strokeLinecap="round"
                   transform={`rotate(${angle} 140 140)`}
                 />
               );
             })}
 
-            {/* Clean unobstructed day index numerals (30, 05, 10, 15, 20, 25) */}
+            {/* Day index numerals */}
             {dayMarkers.map((d) => {
               const rad = (((d / DURATION_DAYS) * 360 - 90) * Math.PI) / 180;
-              const x = 140 + Math.cos(rad) * 93;
-              const y = 140 + Math.sin(rad) * 93 + 3.5;
+              const x = 140 + Math.cos(rad) * 91;
+              const y = 140 + Math.sin(rad) * 91 + 3.5;
               return (
                 <text
                   key={d}
@@ -180,14 +189,14 @@ export function HeroChronometer({ onLaunchDesk }: HeroChronometerProps) {
               );
             })}
 
-            {/* Cliff detent triangle at Day 5 (60 deg) */}
+            {/* Cliff detent triangle at Day 5 */}
             <polygon
-              points="140,21 136,13 144,13"
+              points="140,22 136,14 144,14"
               fill="var(--accent-amber)"
               transform={`rotate(${cliffAngle} 140 140)`}
             />
 
-            {/* Minimal Swiss dial typography */}
+            {/* Minimal caliber stamp */}
             <text
               x="140"
               y="98"
@@ -211,7 +220,7 @@ export function HeroChronometer({ onLaunchDesk }: HeroChronometerProps) {
               CAL. V3 · 5,000 ADA
             </text>
 
-            {/* Primary vesting cycle hand (charcoal/ivory baton) */}
+            {/* Primary vesting cycle baton hand */}
             <g transform={`rotate(${vestingAngle} 140 140)`}>
               <line
                 x1="140"
@@ -220,11 +229,11 @@ export function HeroChronometer({ onLaunchDesk }: HeroChronometerProps) {
                 y2="58"
                 stroke="var(--ink-primary)"
                 strokeWidth="3.5"
-                strokeLinecap="square"
+                strokeLinecap="round"
               />
             </g>
 
-            {/* Iconic Swiss Railway Vermilion sweeping second hand */}
+            {/* Iconic Swiss Vermilion sweeping second hand */}
             <g transform={`rotate(${secondAngle} 140 140)`}>
               <line
                 x1="140"
@@ -232,12 +241,13 @@ export function HeroChronometer({ onLaunchDesk }: HeroChronometerProps) {
                 x2="140"
                 y2="46"
                 stroke="var(--accent-chrono)"
-                strokeWidth="1.7"
+                strokeWidth="1.8"
+                strokeLinecap="round"
               />
               <circle
                 cx="140"
                 cy="48"
-                r="4.4"
+                r="4.5"
                 fill="var(--accent-chrono)"
               />
             </g>
@@ -249,17 +259,17 @@ export function HeroChronometer({ onLaunchDesk }: HeroChronometerProps) {
         </div>
       </div>
 
-      {/* Recessed Braun-Style Digital BigInt Aperture (100% Unobstructed) */}
-      <div className="border-t border-[var(--ink-primary)] bg-[var(--bg-contrast)] px-5 py-3.5 text-[var(--ink-on-dark)]">
+      {/* Braun OLED Recessed BigInt Readout */}
+      <div className="mx-4 rounded-[10px] bg-[var(--bg-contrast)] px-4 py-3.5 text-[var(--ink-on-dark)]">
         <div className="flex items-center justify-between font-mono-tabular text-[10px]">
           <span className="tracking-[0.1em] text-[var(--ink-on-dark-muted)] uppercase">
             {t.landing.chronoAccruedLabel}
           </span>
           <span
-            className={`font-semibold tracking-[0.08em] uppercase ${
+            className={`rounded-[4px] px-1.5 py-0.5 font-semibold tracking-[0.06em] uppercase ${
               isBeforeCliff
-                ? "text-amber-400"
-                : "text-[var(--accent-chrono)]"
+                ? "bg-amber-500/20 text-amber-300"
+                : "bg-[var(--accent-chrono)]/20 text-[var(--accent-chrono)]"
             }`}
           >
             {isBeforeCliff
@@ -269,17 +279,18 @@ export function HeroChronometer({ onLaunchDesk }: HeroChronometerProps) {
                 : t.landing.chronoStatusStreaming}
           </span>
         </div>
-        <div className="font-mono-tabular mt-1 text-[26px] leading-none font-semibold tracking-[-0.03em] text-[var(--ink-on-dark)]">
-          {formatLovelaceAsAda(claimableLovelace)}{" "}
-          <span className="text-[13px] font-medium text-[var(--ink-on-dark-muted)]">
+        <div className="font-mono-tabular mt-1.5 text-[26px] leading-none font-semibold tracking-[-0.03em]">
+          <span>{Number(claimWhole).toLocaleString("en-US")}</span>
+          <span className="text-[var(--accent-chrono)]">.{claimFrac}</span>
+          <span className="ml-1.5 text-[12px] font-medium text-[var(--ink-on-dark-muted)]">
             ADA
           </span>
         </div>
       </div>
 
       {/* Tactile Mechanical Crown Controls */}
-      <div className="border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)]">
-        <div className="px-5 py-3">
+      <div className="space-y-3 p-4">
+        <div>
           <div className="flex items-center justify-between font-mono-tabular text-[11px]">
             <span className="text-[var(--ink-muted)] uppercase">
               {t.landing.chronoScrubLabel}
@@ -297,28 +308,25 @@ export function HeroChronometer({ onLaunchDesk }: HeroChronometerProps) {
             value={dayOffset}
             aria-label={t.landing.chronoScrubLabel}
             onChange={(e) => setDayOffset(Number(e.target.value))}
-            className="mt-2 h-1.5 w-full cursor-pointer appearance-none bg-[var(--border-hairline)] accent-[var(--accent-chrono)]"
+            className="mt-2 h-1.5 w-full cursor-pointer appearance-none rounded-full bg-[var(--border-hairline)] accent-[var(--accent-chrono)]"
           />
 
-          {/* Snap preset pushers */}
-          <div className="mt-2.5 grid grid-cols-3 border border-[var(--border-hairline)] bg-[var(--bg-surface)] font-mono-tabular text-[10.5px]">
+          <div className="mt-2.5 grid grid-cols-3 gap-1.5 font-mono-tabular text-[10.5px]">
             {[
               { label: t.landing.chronoPresetCliff, day: 3 },
               { label: t.landing.chronoPresetMid, day: 12 },
               { label: t.landing.chronoPresetEnd, day: 27 },
-            ].map((p, idx) => {
+            ].map((p) => {
               const active = Math.abs(dayOffset - p.day) < 0.6;
               return (
                 <button
                   key={p.day}
                   type="button"
                   onClick={() => setDayOffset(p.day)}
-                  className={`px-2 py-1.5 font-semibold transition-colors ${
-                    idx > 0 ? "border-l border-[var(--border-hairline)]" : ""
-                  } ${
+                  className={`rounded-[6px] border px-2 py-1.5 font-semibold transition-all ${
                     active
-                      ? "bg-[var(--ink-primary)] text-[var(--bg-surface)]"
-                      : "text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
+                      ? "border-[var(--ink-primary)] bg-[var(--ink-primary)] text-[var(--bg-surface)]"
+                      : "border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
                   }`}
                 >
                   {p.label}
@@ -328,18 +336,18 @@ export function HeroChronometer({ onLaunchDesk }: HeroChronometerProps) {
           </div>
         </div>
 
-        {/* Atomic Split Two-Cell Ledger */}
-        <div className="grid grid-cols-2 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[11.5px]">
-          <div className="border-r border-[var(--border-hairline)] px-4 py-2.5">
-            <div className="font-mono-tabular text-[10px] text-[var(--ink-muted)] uppercase">
+        {/* Atomic Split Two-Cell Readout */}
+        <div className="grid grid-cols-2 gap-2 text-[11.5px]">
+          <div className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2.5">
+            <div className="font-mono-tabular text-[9.5px] text-[var(--ink-muted)] uppercase">
               {t.landing.chronoPayoutLabel}
             </div>
             <div className="font-mono-tabular mt-0.5 text-[14.5px] font-semibold text-[var(--accent-chrono)]">
               {fmtAda(claimableLovelace)} ADA
             </div>
           </div>
-          <div className="px-4 py-2.5 text-right">
-            <div className="font-mono-tabular text-[10px] text-[var(--ink-muted)] uppercase">
+          <div className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2.5 text-right">
+            <div className="font-mono-tabular text-[9.5px] text-[var(--ink-muted)] uppercase">
               {t.landing.chronoRefundLabel}
             </div>
             <div className="font-mono-tabular mt-0.5 text-[14.5px] font-semibold text-[var(--ink-primary)]">
@@ -348,11 +356,10 @@ export function HeroChronometer({ onLaunchDesk }: HeroChronometerProps) {
           </div>
         </div>
 
-        {/* Mechanical Chronograph Action Pusher */}
         <button
           type="button"
           onClick={onLaunchDesk}
-          className="inline-flex w-full items-center justify-between border-t border-[var(--ink-primary)] bg-[var(--accent-chrono)] px-5 py-3 font-mono-tabular text-[12px] font-semibold tracking-[0.06em] text-white uppercase transition-colors hover:bg-[var(--accent-chrono-hover)]"
+          className="inline-flex w-full items-center justify-between rounded-[8px] bg-[var(--accent-chrono)] px-4 py-3 font-mono-tabular text-[12px] font-semibold tracking-[0.06em] text-white uppercase shadow-xs transition-all hover:-translate-y-0.5 hover:bg-[var(--accent-chrono-hover)]"
         >
           <span>{t.landing.chronoCta}</span>
           <ArrowUpRight className="h-4 w-4" />

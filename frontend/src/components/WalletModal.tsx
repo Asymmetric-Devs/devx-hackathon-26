@@ -28,7 +28,7 @@ export function WalletModal({
   onDisconnect,
   expectedNetworkId,
 }: WalletModalProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [wallets, setWallets] = useState<InstalledWalletInfo[]>([]);
   const [connectingId, setConnectingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -67,7 +67,7 @@ export function WalletModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="wallet-modal-title"
-        className="w-full max-w-md border border-[var(--ink-primary)] bg-[var(--bg-surface)] text-[var(--ink-primary)]"
+        className="instrument-shell w-full max-w-md text-[var(--ink-primary)]"
       >
         <div className="flex items-center justify-between border-b border-[var(--border-hairline)] px-5 py-4">
           <div className="flex items-center gap-2">
@@ -129,10 +129,12 @@ export function WalletModal({
                       version: "1.0",
                     })
                   }
-                  className="inline-flex w-full items-center justify-center gap-2 border border-[var(--ink-primary)] bg-[var(--bg-canvas)] px-4 py-2 font-mono-tabular text-[12px] font-semibold text-[var(--ink-primary)] uppercase hover:bg-[var(--bg-subtle)] disabled:opacity-50"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-[7px] border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-4 py-2 font-mono-tabular text-[12px] font-semibold text-[var(--ink-primary)] uppercase transition-colors hover:bg-[var(--bg-subtle)] disabled:opacity-50"
                 >
                   <RefreshCw className="h-3.5 w-3.5" />
-                  Refresh active Lace account / Actualizar cuenta
+                  {locale === "es"
+                    ? "Actualizar cuenta activa"
+                    : "Refresh active wallet account"}
                 </button>
 
                 <button
@@ -141,7 +143,7 @@ export function WalletModal({
                     onDisconnect();
                     onClose();
                   }}
-                  className="inline-flex w-full items-center justify-center gap-2 border border-[var(--accent-crimson-border)] bg-[var(--accent-crimson-bg)] px-4 py-2 font-mono-tabular text-[12px] font-semibold text-[var(--accent-crimson)] uppercase hover:opacity-85"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-[7px] border border-[var(--accent-crimson-border)] bg-[var(--accent-crimson-bg)] px-4 py-2 font-mono-tabular text-[12px] font-semibold text-[var(--accent-crimson)] uppercase transition-opacity hover:opacity-85"
                 >
                   <LogOut className="h-3.5 w-3.5" />
                   {t.walletModal.disconnect}

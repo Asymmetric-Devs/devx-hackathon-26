@@ -31,54 +31,82 @@ type MyStreamsViewProps = {
 
 type StatusFilter = "all" | "streaming" | "cliff" | "complete";
 
-function MiniSweepDial() {
-  const [angle, setAngle] = useState<number>(() => ((Date.now() % 60_000) / 60_000) * 360);
+function DarkChronoDial({ active }: { active: boolean }) {
+  const [angle, setAngle] = useState<number>(
+    () => ((Date.now() % 60_000) / 60_000) * 360,
+  );
 
   useEffect(() => {
+    if (!active) return;
     const id = window.setInterval(() => {
       setAngle(((Date.now() % 60_000) / 60_000) * 360);
     }, 100);
     return () => window.clearInterval(id);
-  }, []);
+  }, [active]);
 
   return (
     <svg
-      viewBox="0 0 64 64"
-      className="h-14 w-14 shrink-0 select-none"
+      viewBox="0 0 72 72"
+      className="h-16 w-16 shrink-0 select-none sm:h-[72px] sm:w-[72px]"
       aria-hidden="true"
     >
+      {/* Outer anodized titanium bezel */}
       <circle
-        cx="32"
-        cy="32"
+        cx="36"
+        cy="36"
+        r="34"
+        fill="#0c0c0e"
+        stroke="rgba(246,246,243,0.18)"
+        strokeWidth="1.25"
+      />
+      {/* Recessed inner chapter ring */}
+      <circle
+        cx="36"
+        cy="36"
         r="29"
-        fill="var(--bg-surface)"
-        stroke="var(--ink-primary)"
-        strokeWidth="1.5"
+        fill="#151518"
+        stroke="rgba(246,246,243,0.08)"
+        strokeWidth="1"
       />
       {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((deg) => (
         <line
           key={deg}
-          x1="32"
-          y1="6"
-          x2="32"
-          y2={deg % 90 === 0 ? "12" : "9.5"}
-          stroke="var(--ink-primary)"
+          x1="36"
+          y1="8.5"
+          x2="36"
+          y2={deg % 90 === 0 ? "15" : "12"}
+          stroke={
+            deg === 0
+              ? "var(--accent-chrono)"
+              : deg % 90 === 0
+                ? "rgba(246,246,243,0.9)"
+                : "rgba(246,246,243,0.34)"
+          }
           strokeWidth={deg % 90 === 0 ? "1.8" : "1"}
-          transform={`rotate(${deg} 32 32)`}
+          strokeLinecap="round"
+          transform={`rotate(${deg} 36 36)`}
         />
       ))}
-      <g transform={`rotate(${angle} 32 32)`}>
+      <g transform={`rotate(${angle} 36 36)`}>
         <line
-          x1="32"
-          y1="38"
-          x2="32"
-          y2="13"
+          x1="36"
+          y1="43"
+          x2="36"
+          y2="14"
           stroke="var(--accent-chrono)"
-          strokeWidth="1.6"
+          strokeWidth="1.75"
+          strokeLinecap="round"
         />
-        <circle cx="32" cy="14" r="2.6" fill="var(--accent-chrono)" />
+        <circle cx="36" cy="15.5" r="2.7" fill="var(--accent-chrono)" />
       </g>
-      <circle cx="32" cy="32" r="2.2" fill="var(--ink-primary)" />
+      <circle
+        cx="36"
+        cy="36"
+        r="2.8"
+        fill="#f6f6f3"
+        stroke="#0c0c0e"
+        strokeWidth="1"
+      />
     </svg>
   );
 }
@@ -128,54 +156,69 @@ export function MyStreamsView({
 
   return (
     <div className="space-y-6">
-      {/* Exposed Swiss Chronograph Hero Instrument */}
-      <section className="border border-[var(--ink-primary)] bg-[var(--bg-surface)]">
-        <div className="flex flex-col justify-between gap-5 p-6 md:flex-row md:items-center">
-          <div className="flex items-start gap-4 sm:items-center">
-            <MiniSweepDial />
+      {/* Machined-Titanium Chronometer Stage Hero */}
+      <section className="overflow-hidden rounded-[14px] border border-[var(--border-strong)] bg-[var(--bg-contrast)] text-[var(--ink-on-dark)] shadow-[var(--shadow-instrument)]">
+        <div
+          className="flex flex-col justify-between gap-5 p-6 md:flex-row md:items-center"
+          style={{
+            backgroundImage:
+              "radial-gradient(circle at 8% 0%, rgba(230,50,24,0.16), transparent 38%), radial-gradient(circle at 92% 100%, rgba(255,255,255,0.045), transparent 44%)",
+          }}
+        >
+          <div className="flex items-start gap-4 sm:items-center sm:gap-5">
+            <DarkChronoDial active={inflowPerSec > 0n} />
             <div>
-              <div className="spec-label">{t.streams.heroKicker}</div>
-              <div className="mt-1 text-[13px] text-[var(--ink-secondary)]">
+              <div className="inline-flex items-center gap-2 font-mono-tabular text-[10.5px] font-medium tracking-[0.12em] text-[var(--ink-on-dark-muted)] uppercase">
+                <span className="live-dot h-1.5 w-1.5 rounded-full bg-[var(--accent-chrono)]" />
+                {t.streams.heroKicker}
+              </div>
+              <div className="mt-1 text-[13px] text-[var(--ink-on-dark-muted)]">
                 {t.streams.availableLabel}
               </div>
-              <div className="mt-1 text-[32px] leading-none font-semibold tracking-[-0.03em] text-[var(--ink-primary)] sm:text-[42px]">
-                <LiveAggregateClaimable streams={streams} />
+              <div className="mt-1.5 text-[34px] leading-none font-semibold tracking-[-0.035em] text-[var(--ink-on-dark)] sm:text-[44px]">
+                <LiveAggregateClaimable streams={streams} onDark />
               </div>
             </div>
           </div>
 
           <div className="flex flex-col items-start gap-2 md:items-end">
             {protocolPaused ? (
-              <div className="inline-flex items-center gap-1.5 border border-[var(--accent-chrono-border)] bg-[var(--accent-chrono-bg)] px-3 py-1.5 font-mono-tabular text-[11px] font-semibold text-[var(--accent-chrono)]">
+              <div className="inline-flex items-center gap-1.5 rounded-[7px] border border-[var(--accent-chrono-border)] bg-[var(--accent-chrono-bg)] px-3 py-1.5 font-mono-tabular text-[11px] font-semibold text-[var(--accent-chrono)]">
                 <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
                 {t.streams.pausedNotice}
               </div>
             ) : (
-              <div className="font-mono-tabular text-[11px] text-[var(--ink-muted)]">
-                {t.streams.permissionlessNotice}
+              <div className="inline-flex items-center gap-1.5 rounded-[7px] border border-[var(--border-on-dark)] bg-white/[0.04] px-3 py-1.5 font-mono-tabular text-[11px] text-[var(--ink-on-dark-muted)]">
+                <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[var(--accent-chrono)]" />
+                <span>{t.streams.permissionlessNotice}</span>
               </div>
             )}
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-6 py-2.5 font-mono-tabular text-[12px] text-[var(--ink-secondary)]">
-          <span>
-            {t.streams.inflowLabel}{" "}
-            <strong className="font-semibold text-[var(--accent-chrono)]">
-              +{formatLovelaceAsAda(inflowPerSec)} {t.common.perSec}
-            </strong>
-          </span>
-          <span>
-            {t.streams.activeVaultsLabel}{" "}
-            <strong className="font-semibold text-[var(--ink-primary)]">
-              {streams.length}
-            </strong>
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-[var(--border-on-dark)] bg-white/[0.03] px-6 py-2.5 font-mono-tabular text-[12px] text-[var(--ink-on-dark-muted)]">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+            <span>
+              {t.streams.inflowLabel}{" "}
+              <strong className="font-semibold text-[var(--accent-chrono)]">
+                +{formatLovelaceAsAda(inflowPerSec)} {t.common.perSec}
+              </strong>
+            </span>
+            <span>
+              {t.streams.activeVaultsLabel}{" "}
+              <strong className="font-semibold text-[var(--ink-on-dark)]">
+                {streams.length}
+              </strong>
+            </span>
+          </div>
+          <span className="hidden text-[10.5px] tracking-[0.08em] uppercase sm:inline">
+            CAL. STREAM_VAULT // PLUTUS V3
           </span>
         </div>
       </section>
 
       {/* Incoming Streams Ledger */}
-      <section className="border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+      <section className="panel-chassis overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] px-5 py-4">
           <div>
             <h1 className="font-display text-[19px] font-bold tracking-[-0.025em] text-[var(--ink-primary)]">
@@ -186,7 +229,7 @@ export function MyStreamsView({
             </p>
           </div>
 
-          <div className="inline-flex border border-[var(--border-hairline)] bg-[var(--bg-canvas)] font-mono-tabular text-[11px]">
+          <div className="inline-flex rounded-[7px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-0.5 font-mono-tabular text-[11px]">
             {(
               [
                 ["all", t.streams.filterAll],
@@ -194,16 +237,14 @@ export function MyStreamsView({
                 ["cliff", t.streams.filterCliff],
                 ["complete", t.streams.filterComplete],
               ] as const
-            ).map(([key, label], idx) => (
+            ).map(([key, label]) => (
               <button
                 key={key}
                 type="button"
                 onClick={() => setFilter(key)}
-                className={`px-3 py-1.5 font-semibold uppercase transition-colors ${
-                  idx > 0 ? "border-l border-[var(--border-hairline)]" : ""
-                } ${
+                className={`rounded-[5px] px-3 py-1 font-semibold uppercase transition-colors ${
                   filter === key
-                    ? "bg-[var(--ink-primary)] text-[var(--bg-surface)]"
+                    ? "bg-[var(--ink-primary)] text-[var(--bg-surface)] shadow-xs"
                     : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
                 }`}
               >
@@ -241,15 +282,18 @@ export function MyStreamsView({
               const isBeneficiary =
                 mode === "sandbox" ||
                 (connectedKeyHash !== null &&
-                  connectedKeyHash === stream.datum.beneficiary.hash.toLowerCase());
+                  connectedKeyHash ===
+                    stream.datum.beneficiary.hash.toLowerCase());
               const canClaim =
-                !snap.isBeforeCliff && snap.currentLovelace > 0n && isBeneficiary;
+                !snap.isBeforeCliff &&
+                snap.currentLovelace > 0n &&
+                isBeneficiary;
               const isBusy = busyStreamId === stream.datum.streamId;
 
               return (
                 <div
                   key={stream.datum.streamId}
-                  className="grid grid-cols-1 gap-4 px-5 py-4 transition-colors hover:bg-[var(--bg-canvas)]/70 lg:grid-cols-12 lg:items-center"
+                  className="grid grid-cols-1 gap-4 px-5 py-4 transition-colors hover:bg-[var(--bg-canvas)]/55 lg:grid-cols-12 lg:items-center"
                 >
                   <div className="lg:col-span-4">
                     <div className="flex flex-wrap items-center gap-2">
@@ -258,7 +302,7 @@ export function MyStreamsView({
                       </span>
                       {!stream.datum.cancellable ? (
                         <span
-                          className="inline-flex items-center gap-1 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-1.5 py-0.5 font-mono-tabular text-[10px] font-semibold text-[var(--ink-secondary)] uppercase"
+                          className="inline-flex items-center gap-1 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-1.5 py-0.5 font-mono-tabular text-[10px] font-semibold text-[var(--ink-secondary)] uppercase"
                           title={t.streams.irrevocableTitle}
                         >
                           <Lock className="h-3 w-3" />
@@ -276,8 +320,8 @@ export function MyStreamsView({
 
                   {/* Calibrated Vesting Ruler */}
                   <div className="lg:col-span-3">
-                    <div className="mb-1.5 flex items-center justify-between text-[11.5px]">
-                      <span className="font-medium text-[var(--ink-secondary)]">
+                    <div className="mb-1.5 flex items-center justify-between gap-2 text-[11.5px]">
+                      <span className="truncate font-medium text-[var(--ink-secondary)]">
                         {snap.isBeforeCliff ? (
                           <span className="inline-flex items-center gap-1 text-[var(--accent-amber)]">
                             <Clock className="h-3 w-3" />
@@ -298,7 +342,7 @@ export function MyStreamsView({
                           </span>
                         )}
                       </span>
-                      <span className="font-mono-tabular text-[var(--ink-muted)]">
+                      <span className="font-mono-tabular shrink-0 whitespace-nowrap text-[var(--ink-muted)]">
                         {Number(
                           formatLovelaceAsAda(snap.totalLovelace),
                         ).toLocaleString(numLocale, {
@@ -307,9 +351,9 @@ export function MyStreamsView({
                         ADA
                       </span>
                     </div>
-                    <div className="relative h-2 w-full overflow-hidden bg-[var(--bg-subtle)]">
+                    <div className="relative h-2 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
                       <div
-                        className={`h-full ${
+                        className={`h-full rounded-full transition-all ${
                           snap.isBeforeCliff
                             ? "bg-[var(--accent-amber)]"
                             : snap.isComplete
@@ -366,7 +410,7 @@ export function MyStreamsView({
                             : "Switch to the beneficiary wallet in Lace to withdraw"
                           : undefined
                       }
-                      className="inline-flex w-full items-center justify-center gap-1.5 border border-[var(--ink-primary)] bg-[var(--ink-primary)] px-3.5 py-2 font-mono-tabular text-[11px] font-semibold tracking-[0.05em] text-[var(--bg-surface)] uppercase transition-colors hover:border-[var(--accent-chrono)] hover:bg-[var(--accent-chrono)] hover:text-white disabled:cursor-not-allowed disabled:opacity-35 lg:w-auto"
+                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-[7px] border border-[var(--ink-primary)] bg-[var(--ink-primary)] px-3.5 py-2 font-mono-tabular text-[11px] font-semibold tracking-[0.05em] text-[var(--bg-surface)] uppercase transition-all hover:border-[var(--accent-chrono)] hover:bg-[var(--accent-chrono)] hover:text-white active:translate-y-[0.5px] disabled:cursor-not-allowed disabled:opacity-35 lg:w-auto"
                     >
                       <ArrowDownToLine className="h-3.5 w-3.5" />
                       {isBusy
@@ -388,7 +432,7 @@ export function MyStreamsView({
       </section>
 
       {/* Settlement Receipts */}
-      <section className="border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+      <section className="panel-chassis overflow-hidden">
         <div className="border-b border-[var(--border-hairline)] px-5 py-3.5">
           <h2 className="font-display text-[15.5px] font-bold text-[var(--ink-primary)]">
             {t.streams.receiptsTitle}
@@ -397,7 +441,7 @@ export function MyStreamsView({
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-[12.5px]">
             <thead>
-              <tr className="border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] font-mono-tabular text-[10.5px] text-[var(--ink-secondary)] uppercase">
+              <tr className="border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]/80 font-mono-tabular text-[10.5px] text-[var(--ink-secondary)] uppercase">
                 <th className="px-5 py-2.5 font-semibold">
                   {t.streams.colEvent}
                 </th>
@@ -415,7 +459,7 @@ export function MyStreamsView({
             </thead>
             <tbody className="divide-y divide-[var(--border-hairline)]">
               {receipts.slice(0, 6).map((r) => (
-                <tr key={r.id} className="hover:bg-[var(--bg-canvas)]/70">
+                <tr key={r.id} className="hover:bg-[var(--bg-canvas)]/55">
                   <td className="px-5 py-3">
                     <div className="font-semibold text-[var(--ink-primary)]">
                       {r.kind === "claim"
@@ -452,7 +496,7 @@ export function MyStreamsView({
                       formatShortHash(r.txHash, 10, 6)
                     )}
                   </td>
-                  <td className="font-mono-tabular px-5 py-3 text-right text-[var(--ink-muted)]">
+                  <td className="font-mono-tabular px-5 py-3 text-right whitespace-nowrap text-[var(--ink-muted)]">
                     {new Date(r.timestampMs).toLocaleTimeString(numLocale, {
                       hour: "2-digit",
                       minute: "2-digit",

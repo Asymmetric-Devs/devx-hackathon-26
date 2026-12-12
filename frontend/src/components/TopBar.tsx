@@ -48,86 +48,97 @@ export function TopBar({
   const minFeeAda = (Number(protocolParams.minFeeLovelace) / 1_000_000).toFixed(
     1,
   );
+  const settingsTooltip = `${t.topbar.protocolFee} ${feePct}% (${t.topbar.minFeePrefix} ${minFeeAda} ADA) · ${
+    protocolParams.pauseProtocol ? t.topbar.opensPaused : t.topbar.settingsLive
+  }`;
 
   return (
-    <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--ink-primary)] bg-[var(--bg-surface)] px-5 py-3">
-      <div className="flex flex-wrap items-center gap-2.5 text-[11.5px]">
-        <div className="inline-flex border border-[var(--border-hairline)] bg-[var(--bg-canvas)] font-mono-tabular">
+    <header className="sticky top-0 z-20 flex h-14 flex-nowrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]/90 px-4 backdrop-blur-md sm:px-5">
+      {/* Left: Machined Mode Selector + Compact Protocol Telemetry Chip */}
+      <div className="flex min-w-0 shrink-0 items-center gap-2">
+        <div
+          className="inline-flex shrink-0 items-center rounded-[7px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-0.5 font-mono-tabular"
+          role="group"
+          aria-label="Network mode"
+        >
           <button
             type="button"
             onClick={() => onToggleMode("sandbox")}
-            className={`px-3 py-1 text-[11px] font-semibold uppercase transition-colors ${
+            title={t.common.localSandbox}
+            className={`rounded-[5px] px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap uppercase transition-colors ${
               mode === "sandbox"
-                ? "bg-[var(--ink-primary)] text-[var(--bg-surface)]"
+                ? "bg-[var(--ink-primary)] text-[var(--bg-surface)] shadow-xs"
                 : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
             }`}
           >
-            {t.common.localSandbox}
+            Sandbox
           </button>
           <button
             type="button"
             onClick={() =>
               canUseLive ? onToggleMode("live") : onOpenProviderModal()
             }
-            className={`border-l border-[var(--border-hairline)] px-3 py-1 text-[11px] font-semibold uppercase transition-colors ${
+            title={t.common.cardanoPreprod}
+            className={`rounded-[5px] px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap uppercase transition-colors ${
               mode === "live"
-                ? "bg-[var(--accent-chrono)] text-white"
+                ? "bg-[var(--accent-chrono)] text-white shadow-xs"
                 : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
             }`}
           >
-            {t.common.cardanoPreprod}
+            Preprod
           </button>
         </div>
 
-        <span className="hidden h-4 w-px bg-[var(--border-hairline)] sm:inline-block" />
+        <span
+          title={settingsTooltip}
+          className={`hidden shrink-0 items-center gap-1.5 rounded-[6px] border px-2 py-1 font-mono-tabular text-[11px] font-semibold whitespace-nowrap sm:inline-flex ${
+            protocolParams.pauseProtocol
+              ? "border-[var(--accent-amber-border)] bg-[var(--accent-amber-bg)] text-[var(--accent-amber)]"
+              : "border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)]"
+          }`}
+        >
+          {protocolParams.pauseProtocol ? (
+            <>
+              <PauseCircle className="h-3.5 w-3.5 shrink-0" />
+              <span className="uppercase">
+                {locale === "es" ? "Pausado" : "Paused"}
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="live-dot h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent-chrono)]" />
+              <span className="text-[var(--ink-primary)]">{feePct}%</span>
+              <span className="hidden text-[var(--ink-muted)] xl:inline">
+                · {t.topbar.settingsLive}
+              </span>
+            </>
+          )}
+        </span>
 
-        <div className="flex items-center gap-1.5 text-[var(--ink-secondary)]">
-          <span>{t.topbar.protocolFee}</span>
-          <span className="font-mono-tabular font-semibold text-[var(--ink-primary)]">
-            {feePct}%
-          </span>
-          <span className="text-[var(--ink-muted)]">
-            ({t.topbar.minFeePrefix} {minFeeAda} ADA)
-          </span>
-        </div>
-
-        <span className="hidden h-4 w-px bg-[var(--border-hairline)] sm:inline-block" />
-
-        {protocolParams.pauseProtocol ? (
-          <span className="inline-flex items-center gap-1.5 border border-[var(--accent-amber-border)] bg-[var(--accent-amber-bg)] px-2 py-0.5 font-mono-tabular text-[10.5px] font-semibold text-[var(--accent-amber)] uppercase">
-            <PauseCircle className="h-3.5 w-3.5" />
-            {t.topbar.opensPaused}
-          </span>
-        ) : (
-          <span className="inline-flex items-center gap-1.5 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2 py-0.5 font-mono-tabular text-[10.5px] font-semibold text-[var(--ink-primary)] uppercase">
-            <span className="live-dot h-1.5 w-1.5 rounded-full bg-[var(--accent-chrono)]" />
-            {t.topbar.settingsLive}
-          </span>
-        )}
-
+        {/* Mobile/tablet fallback for Sandbox pause (on lg+ it lives inside Sidebar) */}
         {mode === "sandbox" && onToggleSandboxPause ? (
           <button
             type="button"
             onClick={onToggleSandboxPause}
-            className="inline-flex items-center gap-1 border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono-tabular text-[10.5px] font-semibold text-[var(--ink-secondary)] uppercase transition-colors hover:border-[var(--ink-primary)] hover:text-[var(--ink-primary)]"
             title={t.topbar.pauseTooltip}
+            aria-label={
+              protocolParams.pauseProtocol
+                ? t.topbar.unpause
+                : t.topbar.simulatePause
+            }
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)] lg:hidden"
           >
             {protocolParams.pauseProtocol ? (
-              <>
-                <PlayCircle className="h-3 w-3" />
-                {t.topbar.unpause}
-              </>
+              <PlayCircle className="h-3.5 w-3.5" />
             ) : (
-              <>
-                <PauseCircle className="h-3 w-3" />
-                {t.topbar.simulatePause}
-              </>
+              <PauseCircle className="h-3.5 w-3.5" />
             )}
           </button>
         ) : null}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      {/* Right: Single-Row Action Bar (never wraps on 1280px+ / 1366px+) */}
+      <div className="flex shrink-0 flex-nowrap items-center gap-1.5 sm:gap-2">
         <ThemeLangControls compact />
 
         {mode === "live" && onRefreshLive ? (
@@ -135,37 +146,40 @@ export function TopBar({
             type="button"
             onClick={onRefreshLive}
             disabled={isSyncing}
-            className="inline-flex items-center gap-1.5 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1.5 font-mono-tabular text-[11px] font-semibold text-[var(--ink-secondary)] uppercase hover:border-[var(--ink-primary)] disabled:opacity-50"
+            title={t.common.syncChain}
+            aria-label={t.common.syncChain}
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)] disabled:opacity-50"
           >
             <RefreshCw
               className={`h-3.5 w-3.5 ${isSyncing ? "animate-spin" : ""}`}
             />
-            {t.common.syncChain}
           </button>
         ) : null}
 
         <button
           type="button"
           onClick={onOpenProviderModal}
-          className="inline-flex items-center gap-1.5 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1.5 font-mono-tabular text-[11px] font-semibold text-[var(--ink-secondary)] uppercase transition-colors hover:border-[var(--ink-primary)] hover:text-[var(--ink-primary)]"
+          title={t.common.preprodKey}
+          aria-label={t.common.preprodKey}
+          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 font-mono-tabular text-[11px] font-semibold whitespace-nowrap text-[var(--ink-secondary)] uppercase transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
         >
-          <SlidersHorizontal className="h-3.5 w-3.5" />
-          {t.common.preprodKey}
+          <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
+          <span className="hidden sm:inline">API</span>
         </button>
 
         <button
           type="button"
           onClick={onOpenWalletModal}
-          className={`inline-flex items-center gap-2 border px-3 py-1.5 font-mono-tabular text-[11px] font-semibold uppercase transition-colors ${
+          className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-[7px] border px-3 font-mono-tabular text-[11px] font-semibold whitespace-nowrap uppercase transition-all active:translate-y-[0.5px] ${
             wallet
-              ? "border-[var(--ink-primary)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
-              : "border-[var(--accent-chrono)] bg-[var(--accent-chrono)] text-white hover:bg-[var(--accent-chrono-hover)]"
+              ? "border-[var(--border-strong)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] hover:border-[var(--ink-primary)]"
+              : "border-[var(--accent-chrono)] bg-[var(--accent-chrono)] text-white shadow-xs hover:bg-[var(--accent-chrono-hover)]"
           }`}
         >
-          <Wallet className="h-3.5 w-3.5" />
+          <Wallet className="h-3.5 w-3.5 shrink-0" />
           {wallet ? (
             <span>
-              {formatShortHash(wallet.address, 8, 5)} ·{" "}
+              {formatShortHash(wallet.address, 6, 4)} ·{" "}
               {Number(
                 formatLovelaceAsAda(wallet.balanceLovelace),
               ).toLocaleString(locale === "es" ? "es-AR" : "en-US", {

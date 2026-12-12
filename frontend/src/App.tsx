@@ -387,10 +387,15 @@ export function App() {
     } catch (err) {
       setToast({
         tone: "warning",
-        title: "Claim failed / Retiro rechazado",
+        title:
+          t.common.cancel === "Cancelar"
+            ? "Retiro rechazado"
+            : "Claim rejected",
         detail: formatWalletError(
           err,
-          "Only the beneficiary wallet (with ~5 tADA collateral) can sign Claim.",
+          t.common.cancel === "Cancelar"
+            ? "Solo la billetera beneficiaria (con ~5 tADA para colateral) puede firmar el retiro."
+            : "Only the beneficiary wallet (with ~5 tADA collateral) can sign Claim.",
         ),
       });
     } finally {
@@ -563,10 +568,15 @@ export function App() {
       } catch (err) {
         setToast({
           tone: "warning",
-          title: "Early cancel rejected / Cancelación rechazada",
+          title:
+            t.common.cancel === "Cancelar"
+              ? "Cancelación rechazada"
+              : "Early cancel rejected",
           detail: formatWalletError(
             err,
-            "Only the employer wallet can cancel early before end_time.",
+            t.common.cancel === "Cancelar"
+              ? "Solo la billetera del empleador puede cancelar antes del vencimiento."
+              : "Only the employer wallet can cancel early before end_time.",
           ),
         });
       }
@@ -681,13 +691,23 @@ export function App() {
           payrollGuardHash={SANDBOX_GUARD_HASH}
         />
       ) : (
-        <div className="flex min-h-screen flex-col bg-[var(--bg-canvas)] lg:flex-row">
+        <div className="bg-machined flex min-h-screen flex-col bg-[var(--bg-canvas)] lg:flex-row">
           <Sidebar
             activeTab={route.tab}
             onSelectTab={navigateToDesk}
             onBackToLanding={navigateToLanding}
             mode={mode}
             network={providerConfig.network}
+            protocolParams={protocolParams}
+            onToggleSandboxPause={
+              mode === "sandbox"
+                ? () =>
+                    setProtocolParams((p) => ({
+                      ...p,
+                      pauseProtocol: !p.pauseProtocol,
+                    }))
+                : undefined
+            }
             streamVaultHash={
               mode === "live"
                 ? PREPROD_STREAM_VAULT_POLICY_ID
@@ -724,11 +744,11 @@ export function App() {
               isSyncing={isSyncing}
             />
 
-            <main className="mx-auto w-full max-w-[1180px] flex-1 px-5 py-6">
+            <main className="mx-auto w-full max-w-[1180px] flex-1 px-4 py-6 sm:px-6">
               {toast ? (
                 <div
                   role="status"
-                  className={`mb-5 flex items-start justify-between gap-3 border px-4 py-3 text-[13px] ${
+                  className={`mb-5 flex items-start justify-between gap-3 rounded-[9px] border px-4 py-3 text-[13px] shadow-xs ${
                     toast.tone === "success"
                       ? "border-[var(--accent-emerald-border)] bg-[var(--accent-emerald-bg)] text-[var(--accent-emerald)]"
                       : toast.tone === "warning"

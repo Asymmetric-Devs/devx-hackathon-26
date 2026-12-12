@@ -85,10 +85,10 @@ export function PayrollTreasuryView({
   return (
     <div className="space-y-6">
       {/* Corporate Treasury / Live Preprod Desk Header */}
-      <section className="border border-[var(--ink-primary)] bg-[var(--bg-surface)]">
+      <section className="panel-chassis overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-hairline)] px-5 py-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center border border-[var(--ink-primary)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
+            <div className="flex h-10 w-10 items-center justify-center rounded-[8px] border border-[var(--border-strong)] bg-[var(--bg-contrast)] text-[var(--ink-on-dark)]">
               <Vault className="h-5 w-5" />
             </div>
             <div>
@@ -100,7 +100,7 @@ export function PayrollTreasuryView({
                       : "Payroll Desk — Cardano Preprod"
                     : t.payroll.treasuryTitle}
                 </h1>
-                <span className="inline-flex items-center gap-1 border border-[var(--accent-emerald-border)] bg-[var(--accent-emerald-bg)] px-2 py-0.5 font-mono-tabular text-[10.5px] font-semibold text-[var(--accent-emerald)] uppercase">
+                <span className="inline-flex items-center gap-1 rounded-[5px] border border-[var(--accent-emerald-border)] bg-[var(--accent-emerald-bg)] px-2 py-0.5 font-mono-tabular text-[10.5px] font-semibold text-[var(--accent-emerald)] uppercase">
                   <ShieldCheck className="h-3 w-3" />
                   {mode === "live"
                     ? locale === "es"
@@ -126,7 +126,7 @@ export function PayrollTreasuryView({
               <button
                 type="button"
                 onClick={() => onDepositTreasury(5_000_000_000n)}
-                className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 font-mono-tabular text-[11px] font-semibold text-[var(--ink-secondary)] uppercase hover:border-[var(--ink-primary)] hover:text-[var(--ink-primary)]"
+                className="rounded-[7px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 font-mono-tabular text-[11px] font-semibold text-[var(--ink-secondary)] uppercase transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
               >
                 {t.payroll.depositBtn}
               </button>
@@ -134,7 +134,7 @@ export function PayrollTreasuryView({
             <button
               type="button"
               onClick={() => setCreateModalTab("batch")}
-              className="inline-flex items-center gap-1.5 border border-[var(--ink-primary)] bg-[var(--bg-surface)] px-3 py-2 font-mono-tabular text-[11px] font-semibold text-[var(--ink-primary)] uppercase hover:bg-[var(--bg-canvas)]"
+              className="inline-flex items-center gap-1.5 rounded-[7px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 font-mono-tabular text-[11px] font-semibold text-[var(--ink-primary)] uppercase transition-colors hover:bg-[var(--bg-canvas)]"
             >
               <FileSpreadsheet className="h-3.5 w-3.5 text-[var(--accent-chrono)]" />
               {t.payroll.csvBatchBtn}
@@ -142,7 +142,7 @@ export function PayrollTreasuryView({
             <button
               type="button"
               onClick={() => setCreateModalTab("single")}
-              className="inline-flex items-center gap-1.5 border border-[var(--accent-chrono)] bg-[var(--accent-chrono)] px-3.5 py-2 font-mono-tabular text-[11px] font-semibold text-white uppercase hover:bg-[var(--accent-chrono-hover)]"
+              className="inline-flex items-center gap-1.5 rounded-[7px] border border-[var(--accent-chrono)] bg-[var(--accent-chrono)] px-3.5 py-2 font-mono-tabular text-[11px] font-semibold text-white uppercase shadow-xs transition-all hover:bg-[var(--accent-chrono-hover)] active:translate-y-[0.5px]"
             >
               <Plus className="h-3.5 w-3.5" />
               {t.payroll.openStreamBtn}
@@ -242,9 +242,9 @@ export function PayrollTreasuryView({
                   {periodUsedPct.toFixed(1)}%
                 </span>
               </div>
-              <div className="mt-2.5 h-2 w-full overflow-hidden bg-[var(--bg-subtle)]">
+              <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
                 <div
-                  className={`h-full ${
+                  className={`h-full rounded-full ${
                     periodUsedPct > 85
                       ? "bg-[var(--accent-chrono)]"
                       : "bg-[var(--ink-primary)]"
@@ -298,7 +298,7 @@ export function PayrollTreasuryView({
               <button
                 type="button"
                 onClick={onSimulateSiphon}
-                className="mt-3 inline-flex w-fit items-center gap-1.5 border border-[var(--accent-amber-border)] bg-[var(--accent-amber-bg)] px-2.5 py-1.5 font-mono-tabular text-[11px] font-semibold text-[var(--accent-amber)] uppercase hover:opacity-85"
+                className="mt-3 inline-flex w-fit items-center gap-1.5 rounded-[7px] border border-[var(--accent-amber-border)] bg-[var(--accent-amber-bg)] px-2.5 py-1.5 font-mono-tabular text-[11px] font-semibold text-[var(--accent-amber)] uppercase hover:opacity-85"
               >
                 <ShieldAlert className="h-3.5 w-3.5" />
                 {t.payroll.testSiphonBtn}
@@ -309,7 +309,7 @@ export function PayrollTreasuryView({
       </section>
 
       {/* Outgoing Employer Streams Table */}
-      <section className="border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+      <section className="panel-chassis overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] px-5 py-4">
           <div>
             <h2 className="font-display text-[16.5px] font-bold text-[var(--ink-primary)]">
@@ -319,7 +319,7 @@ export function PayrollTreasuryView({
               {t.payroll.activeSub}
             </p>
           </div>
-          <span className="font-mono-tabular border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1 text-[11px] font-semibold text-[var(--ink-secondary)] uppercase">
+          <span className="font-mono-tabular rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1 text-[11px] font-semibold text-[var(--ink-secondary)] uppercase">
             {streams.length}{" "}
             {streams.length === 1
               ? t.payroll.openVaultSingular
@@ -372,11 +372,11 @@ export function PayrollTreasuryView({
                     </td>
                     <td className="px-4 py-3.5">
                       {s.datum.cancellable ? (
-                        <span className="border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-0.5 font-mono-tabular text-[10.5px] font-semibold text-[var(--ink-primary)] uppercase">
+                        <span className="rounded-[5px] border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-0.5 font-mono-tabular text-[10.5px] font-semibold text-[var(--ink-primary)] uppercase">
                           {t.payroll.typeCancellable}
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono-tabular text-[10.5px] font-medium text-[var(--ink-secondary)] uppercase">
+                        <span className="inline-flex items-center gap-1 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono-tabular text-[10.5px] font-medium text-[var(--ink-secondary)] uppercase">
                           <Lock className="h-3 w-3" />
                           {t.payroll.typeIrrevocable}
                         </span>
@@ -407,7 +407,7 @@ export function PayrollTreasuryView({
                         <button
                           type="button"
                           onClick={() => setCancelTarget(s)}
-                          className="inline-flex items-center gap-1 border border-[var(--accent-crimson-border)] bg-[var(--accent-crimson-bg)] px-2.5 py-1 font-mono-tabular text-[11px] font-semibold text-[var(--accent-crimson)] uppercase hover:opacity-85"
+                          className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--accent-crimson-border)] bg-[var(--accent-crimson-bg)] px-2.5 py-1 font-mono-tabular text-[11px] font-semibold whitespace-nowrap text-[var(--accent-crimson)] uppercase transition-opacity hover:opacity-85"
                         >
                           <Slash className="h-3 w-3" />
                           {t.payroll.earlyCancelBtn}

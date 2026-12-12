@@ -1,8 +1,4 @@
-import {
-  ArrowDown,
-  ArrowUpRight,
-  SlidersHorizontal,
-} from "lucide-react";
+import { ArrowDown, ArrowUpRight, SlidersHorizontal } from "lucide-react";
 
 import { useI18n } from "../i18n";
 import { formatShortHash } from "../lib/cardano";
@@ -30,7 +26,7 @@ export function LandingPage({
   streamVaultHash,
   payrollGuardHash,
 }: LandingPageProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
 
   const modules: Array<{
     num: string;
@@ -39,6 +35,7 @@ export function LandingPage({
     cta: string;
     tab: ActiveTab;
     tag: string;
+    badge: string;
   }> = [
     {
       num: "01",
@@ -47,6 +44,7 @@ export function LandingPage({
       cta: t.landing.mod1Cta,
       tab: "streams",
       tag: "CLAIM / NON-CUSTODIAL",
+      badge: "+ADA/s LIVE",
     },
     {
       num: "02",
@@ -55,6 +53,7 @@ export function LandingPage({
       cta: t.landing.mod2Cta,
       tab: "payroll",
       tag: "SMARTWALLET + PAYROLL_GUARD",
+      badge: "2-OF-3 GUARD",
     },
     {
       num: "03",
@@ -63,6 +62,7 @@ export function LandingPage({
       cta: t.landing.mod3Cta,
       tab: "analytics",
       tag: "RUNWAY + ACCOUNTING CSV",
+      badge: "30 / 60 / 90D",
     },
   ];
 
@@ -70,9 +70,9 @@ export function LandingPage({
 
   return (
     <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
-      {/* Exposed Swiss Structural Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-[var(--ink-primary)] bg-[var(--bg-surface)]">
-        <div className="mx-auto flex max-w-[1320px] items-center justify-between gap-4 px-5 py-3 sm:px-8">
+      {/* Crisp Frosted Single-Row Top Bar */}
+      <header className="sticky top-0 z-30 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]/88 backdrop-blur-md">
+        <div className="mx-auto flex h-15 max-w-[1320px] items-center justify-between gap-4 px-5 sm:px-8">
           <a
             href="#/"
             className="flex shrink-0 items-center gap-2.5 text-[var(--ink-primary)] no-underline"
@@ -81,7 +81,7 @@ export function LandingPage({
             <span className="font-display text-[17px] font-bold tracking-[-0.03em]">
               CardanoStream
             </span>
-            <span className="hidden border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-1.5 py-0.5 font-mono-tabular text-[10px] font-semibold tracking-[0.08em] text-[var(--ink-muted)] sm:inline-block">
+            <span className="hidden rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-1.5 py-0.5 font-mono-tabular text-[10px] font-semibold tracking-[0.08em] text-[var(--ink-muted)] sm:inline-block">
               CAL. V3
             </span>
           </a>
@@ -112,7 +112,7 @@ export function LandingPage({
             <button
               type="button"
               onClick={() => onLaunchDesk("streams")}
-              className="inline-flex shrink-0 items-center gap-1.5 border border-[var(--ink-primary)] bg-[var(--ink-primary)] px-3.5 py-1.5 font-mono-tabular text-[11.5px] font-semibold tracking-[0.05em] whitespace-nowrap text-[var(--bg-surface)] uppercase transition-colors hover:border-[var(--accent-chrono)] hover:bg-[var(--accent-chrono)] hover:text-white"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-[6px] bg-[var(--ink-primary)] px-3.5 py-1.5 font-mono-tabular text-[11.5px] font-semibold tracking-[0.05em] whitespace-nowrap text-[var(--bg-surface)] uppercase transition-colors hover:bg-[var(--accent-chrono)] hover:text-white"
             >
               <span>{t.common.launchDesk}</span>
               <ArrowUpRight className="h-3.5 w-3.5" />
@@ -121,15 +121,17 @@ export function LandingPage({
         </div>
       </header>
 
-      {/* Main Exposed Swiss Broadsheet Hero Grid */}
-      <section className="border-b border-[var(--ink-primary)] bg-[var(--bg-surface)]">
-        <div className="mx-auto grid max-w-[1320px] grid-cols-1 lg:grid-cols-12">
-          {/* Left Editorial Broadsheet Column */}
-          <div className="flex flex-col justify-between border-b border-[var(--border-hairline)] lg:col-span-7 lg:border-r lg:border-b-0">
-            <div className="px-5 py-10 sm:px-8 lg:px-10 lg:py-14">
-              <div className="spec-label">{t.landing.heroKicker}</div>
+      {/* Machined Aluminum Hero Showcase */}
+      <section className="bg-machined border-b border-[var(--border-hairline)]">
+        <div className="mx-auto grid max-w-[1320px] grid-cols-1 items-center gap-10 px-5 py-10 sm:px-8 lg:grid-cols-12 lg:py-16">
+          {/* Left Editorial Statement + Spec Strip */}
+          <div className="flex flex-col justify-between lg:col-span-7">
+            <div>
+              <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1 shadow-2xs">
+                <span className="spec-label">{t.landing.heroKicker}</span>
+              </div>
 
-              <h1 className="font-display mt-6 text-[42px] leading-[0.98] font-bold tracking-[-0.045em] text-[var(--ink-primary)] sm:text-[58px] lg:text-[66px]">
+              <h1 className="font-display mt-6 text-[42px] leading-[0.98] font-bold tracking-[-0.045em] text-[var(--ink-primary)] sm:text-[58px] lg:text-[64px]">
                 {t.landing.heroLine1}
                 <span className="text-[var(--accent-chrono)]">.</span>
               </h1>
@@ -142,7 +144,7 @@ export function LandingPage({
                 <span>{t.landing.heroHighlight}</span>
               </div>
 
-              <p className="mt-5 max-w-xl text-[15.5px] leading-[1.65] text-[var(--ink-secondary)]">
+              <p className="mt-5 max-w-xl text-[15.5px] leading-[1.68] text-[var(--ink-secondary)]">
                 {t.landing.heroSub}
               </p>
 
@@ -150,7 +152,7 @@ export function LandingPage({
                 <button
                   type="button"
                   onClick={() => onLaunchDesk("streams")}
-                  className="inline-flex items-center gap-2 border border-[var(--accent-chrono)] bg-[var(--accent-chrono)] px-6 py-3 font-mono-tabular text-[12.5px] font-semibold tracking-[0.06em] text-white uppercase transition-colors hover:bg-[var(--accent-chrono-hover)]"
+                  className="inline-flex items-center gap-2 rounded-[8px] bg-[var(--accent-chrono)] px-6 py-3 font-mono-tabular text-[12.5px] font-semibold tracking-[0.06em] text-white uppercase shadow-xs transition-all hover:-translate-y-0.5 hover:bg-[var(--accent-chrono-hover)]"
                 >
                   <span>{t.landing.heroPrimaryCta}</span>
                   <ArrowUpRight className="h-4 w-4" />
@@ -158,7 +160,7 @@ export function LandingPage({
 
                 <a
                   href="#how-it-works"
-                  className="inline-flex items-center gap-2 border border-[var(--ink-primary)] bg-[var(--bg-surface)] px-5 py-3 font-mono-tabular text-[12.5px] font-semibold tracking-[0.06em] text-[var(--ink-primary)] uppercase transition-colors hover:bg-[var(--bg-canvas)]"
+                  className="inline-flex items-center gap-2 rounded-[8px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 py-3 font-mono-tabular text-[12.5px] font-semibold tracking-[0.06em] text-[var(--ink-primary)] uppercase transition-colors hover:bg-[var(--bg-subtle)]"
                 >
                   <span>{t.landing.heroSecondaryCta}</span>
                   <ArrowDown className="h-4 w-4" />
@@ -166,10 +168,10 @@ export function LandingPage({
               </div>
             </div>
 
-            {/* Exposed 4-Cell Caliber Spec Bar */}
+            {/* Machined 4-Cell Spec Strip */}
             <div
               id="specs"
-              className="grid grid-cols-2 border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)] sm:grid-cols-4"
+              className="panel-chassis mt-10 grid grid-cols-2 divide-y divide-[var(--border-hairline)] overflow-hidden sm:grid-cols-4 sm:divide-x sm:divide-y-0"
             >
               {[
                 { val: t.landing.metric1Val, label: t.landing.metric1Label },
@@ -179,14 +181,12 @@ export function LandingPage({
               ].map((m, idx) => (
                 <div
                   key={m.val}
-                  className={`p-4 sm:p-5 ${
-                    idx > 0 ? "border-l border-[var(--border-hairline)]" : ""
-                  } ${idx >= 2 ? "border-t border-[var(--border-hairline)] sm:border-t-0" : ""}`}
+                  className={`p-4 ${idx % 2 === 1 ? "border-l border-[var(--border-hairline)] sm:border-l-0" : ""}`}
                 >
-                  <div className="font-mono-tabular text-[22px] font-semibold tracking-[-0.03em] text-[var(--ink-primary)]">
+                  <div className="font-mono-tabular text-[21px] font-semibold tracking-[-0.03em] text-[var(--ink-primary)]">
                     {m.val}
                   </div>
-                  <div className="mt-1.5 text-[11.5px] leading-snug text-[var(--ink-muted)]">
+                  <div className="mt-1 text-[11px] leading-snug text-[var(--ink-muted)]">
                     {m.label}
                   </div>
                 </div>
@@ -194,15 +194,15 @@ export function LandingPage({
             </div>
           </div>
 
-          {/* Right Live Swiss Mechanical Chronograph Cell */}
+          {/* Right Live Machined Chronograph Instrument */}
           <div className="lg:col-span-5">
             <HeroChronometer onLaunchDesk={() => onLaunchDesk("streams")} />
           </div>
         </div>
       </section>
 
-      {/* Exposed Telemetry Tape Strip */}
-      <div className="overflow-hidden border-b border-[var(--ink-primary)] bg-[var(--bg-contrast)] py-2.5 text-[var(--ink-on-dark)]">
+      {/* Dark Caliber Telemetry Strip */}
+      <div className="overflow-hidden border-b border-[var(--border-on-dark)] bg-[var(--bg-contrast)] py-2.5 text-[var(--ink-on-dark)]">
         <div className="ticker-track font-mono-tabular text-[11px] font-medium tracking-[0.1em]">
           {tickerContent.map((item, i) => (
             <span
@@ -219,66 +219,272 @@ export function LandingPage({
         </div>
       </div>
 
-      {/* Section 01 — Problem Statement Broadsheet */}
-      <section className="border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]">
-        <div className="mx-auto grid max-w-[1320px] grid-cols-1 gap-8 px-5 py-14 sm:px-8 lg:grid-cols-12 lg:items-end lg:py-18">
-          <div className="lg:col-span-7">
-            <div className="spec-label">{t.landing.gapKicker}</div>
-            <h2 className="font-display mt-4 text-[30px] leading-[1.06] font-bold tracking-[-0.035em] text-[var(--ink-primary)] sm:text-[42px]">
-              {t.landing.gapTitleBefore}{" "}
-              <span className="text-[var(--accent-chrono)]">
-                {t.landing.gapTitleItalic}
-              </span>
-            </h2>
-          </div>
-          <div className="space-y-3 text-[14.5px] leading-[1.65] text-[var(--ink-secondary)] lg:col-span-5">
-            <p>{t.landing.gapBody}</p>
-            <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono-tabular text-[11px] text-[var(--ink-muted)]">
-              <span>· {t.landing.heroProof1}</span>
-              <span>· {t.landing.heroProof2}</span>
+      {/* Section 01 — Problem Statement + Animated On-Chain Flow Diagram */}
+      <section className="border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+        <div className="mx-auto max-w-[1320px] px-5 py-14 sm:px-8 lg:py-18">
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-end">
+            <div className="lg:col-span-7">
+              <div className="spec-label">{t.landing.gapKicker}</div>
+              <h2 className="font-display mt-4 text-[30px] leading-[1.06] font-bold tracking-[-0.035em] text-[var(--ink-primary)] sm:text-[42px]">
+                {t.landing.gapTitleBefore}{" "}
+                <span className="text-[var(--accent-chrono)]">
+                  {t.landing.gapTitleItalic}
+                </span>
+              </h2>
             </div>
+            <div className="space-y-3 text-[14.5px] leading-[1.65] text-[var(--ink-secondary)] lg:col-span-5">
+              <p>{t.landing.gapBody}</p>
+              <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono-tabular text-[11px] text-[var(--ink-muted)]">
+                <span>· {t.landing.heroProof1}</span>
+                <span>· {t.landing.heroProof2}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Live Animated Protocol Conduit Schematic */}
+          <div className="mt-10 overflow-hidden rounded-[12px] border border-[var(--border-on-dark)] bg-[var(--bg-contrast)] px-5 py-5 text-[var(--ink-on-dark)]">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 font-mono-tabular text-[10.5px] text-[var(--ink-on-dark-muted)] uppercase">
+              <span>
+                {locale === "es"
+                  ? "ESQUEMA DE LIQUIDACIÓN ON-CHAIN · PLUTUS V3"
+                  : "ON-CHAIN SETTLEMENT SCHEMATIC · PLUTUS V3"}
+              </span>
+              <span className="text-[var(--accent-chrono)]">
+                CIP-33 &lt; 16 KB · NON-CUSTODIAL
+              </span>
+            </div>
+            <svg
+              viewBox="0 0 920 88"
+              className="h-auto w-full"
+              role="img"
+              aria-label="CardanoStream on-chain architecture flow"
+            >
+              {/* Node 1: SmartWallet */}
+              <rect
+                x="4"
+                y="14"
+                width="196"
+                height="60"
+                rx="8"
+                fill="#1a1a1d"
+                stroke="rgba(246,246,243,0.2)"
+              />
+              <text
+                x="102"
+                y="38"
+                textAnchor="middle"
+                fill="#9b9b96"
+                fontSize="9.5"
+                fontFamily="IBM Plex Mono, monospace"
+              >
+                01 · TREASURY
+              </text>
+              <text
+                x="102"
+                y="56"
+                textAnchor="middle"
+                fill="#f6f6f3"
+                fontSize="12.5"
+                fontWeight="600"
+                fontFamily="Space Grotesk, sans-serif"
+              >
+                SmartWallet (2/3)
+              </text>
+
+              <line
+                x1="200"
+                y1="44"
+                x2="246"
+                y2="44"
+                stroke="rgba(246,246,243,0.2)"
+                strokeWidth="2"
+              />
+              <line
+                x1="200"
+                y1="44"
+                x2="246"
+                y2="44"
+                stroke="var(--accent-chrono)"
+                strokeWidth="2"
+                className="flow-track"
+              />
+
+              {/* Node 2: payroll_guard */}
+              <rect
+                x="246"
+                y="14"
+                width="196"
+                height="60"
+                rx="8"
+                fill="#1a1a1d"
+                stroke="rgba(246,246,243,0.2)"
+              />
+              <text
+                x="344"
+                y="38"
+                textAnchor="middle"
+                fill="#9b9b96"
+                fontSize="9.5"
+                fontFamily="IBM Plex Mono, monospace"
+              >
+                02 · WITHDRAW-0
+              </text>
+              <text
+                x="344"
+                y="56"
+                textAnchor="middle"
+                fill="#f6f6f3"
+                fontSize="12.5"
+                fontWeight="600"
+                fontFamily="Space Grotesk, sans-serif"
+              >
+                payroll_guard + Cap
+              </text>
+
+              <line
+                x1="442"
+                y1="44"
+                x2="488"
+                y2="44"
+                stroke="rgba(246,246,243,0.2)"
+                strokeWidth="2"
+              />
+              <line
+                x1="442"
+                y1="44"
+                x2="488"
+                y2="44"
+                stroke="var(--accent-chrono)"
+                strokeWidth="2"
+                className="flow-track"
+              />
+
+              {/* Node 3: stream_vault */}
+              <rect
+                x="488"
+                y="10"
+                width="196"
+                height="68"
+                rx="8"
+                fill="rgba(230,50,24,0.14)"
+                stroke="var(--accent-chrono)"
+                strokeWidth="1.5"
+              />
+              <text
+                x="586"
+                y="36"
+                textAnchor="middle"
+                fill="var(--accent-chrono)"
+                fontSize="9.5"
+                fontWeight="600"
+                fontFamily="IBM Plex Mono, monospace"
+              >
+                03 · 1-OF-1 NFT VAULT
+              </text>
+              <text
+                x="586"
+                y="56"
+                textAnchor="middle"
+                fill="#f6f6f3"
+                fontSize="13"
+                fontWeight="700"
+                fontFamily="Space Grotesk, sans-serif"
+              >
+                stream_vault + 0.40%
+              </text>
+
+              <line
+                x1="684"
+                y1="44"
+                x2="730"
+                y2="44"
+                stroke="rgba(246,246,243,0.2)"
+                strokeWidth="2"
+              />
+              <line
+                x1="684"
+                y1="44"
+                x2="730"
+                y2="44"
+                stroke="var(--accent-chrono)"
+                strokeWidth="2"
+                className="flow-track"
+              />
+
+              {/* Node 4: Beneficiary */}
+              <rect
+                x="730"
+                y="14"
+                width="186"
+                height="60"
+                rx="8"
+                fill="#1a1a1d"
+                stroke="rgba(45,212,191,0.45)"
+              />
+              <text
+                x="823"
+                y="38"
+                textAnchor="middle"
+                fill="#2dd4bf"
+                fontSize="9.5"
+                fontFamily="IBM Plex Mono, monospace"
+              >
+                04 · PERMISSIONLESS
+              </text>
+              <text
+                x="823"
+                y="56"
+                textAnchor="middle"
+                fill="#f6f6f3"
+                fontSize="12.5"
+                fontWeight="600"
+                fontFamily="Space Grotesk, sans-serif"
+              >
+                Contributor Wallet
+              </text>
+            </svg>
           </div>
         </div>
       </section>
 
-      {/* Section 02 — Exposed 4-Column Mechanical Caliber Datasheet */}
+      {/* Section 02 — Sculpted 4-Step Caliber Mechanics */}
       <section
         id="how-it-works"
-        className="border-b border-[var(--ink-primary)] bg-[var(--bg-surface)]"
+        className="bg-machined border-b border-[var(--border-hairline)]"
       >
-        <div className="mx-auto max-w-[1320px]">
-          <div className="border-b border-[var(--border-hairline)] px-5 py-10 sm:px-8">
+        <div className="mx-auto max-w-[1320px] px-5 py-14 sm:px-8 lg:py-18">
+          <div className="max-w-2xl">
             <div className="spec-label">{t.landing.howKicker}</div>
             <h2 className="font-display mt-3 text-[28px] leading-[1.1] font-bold tracking-[-0.03em] text-[var(--ink-primary)] sm:text-[38px]">
               {t.landing.howTitle}
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 divide-y divide-[var(--border-hairline)] md:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-y-0">
+          <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
             {t.landing.steps.map((step, i) => (
               <article
                 key={step.num}
-                className="flex flex-col justify-between p-6 sm:p-7"
+                className="panel-chassis flex flex-col justify-between p-5 transition-all hover:-translate-y-0.5 hover:border-[var(--border-strong)]"
               >
                 <div>
-                  <div className="flex items-baseline justify-between border-b border-[var(--border-hairline)] pb-3">
-                    <span className="font-mono-tabular text-[32px] leading-none font-semibold tracking-[-0.04em] text-[var(--ink-primary)]">
+                  <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
+                    <span className="font-mono-tabular text-[26px] leading-none font-semibold tracking-[-0.04em] text-[var(--ink-primary)]">
                       {step.num}
                     </span>
-                    <span className="font-mono-tabular text-[10px] font-semibold tracking-[0.08em] text-[var(--accent-chrono)] uppercase">
+                    <span className="rounded-[4px] bg-[var(--accent-chrono-bg)] px-2 py-0.5 font-mono-tabular text-[10px] font-semibold tracking-[0.06em] text-[var(--accent-chrono)] uppercase">
                       {step.tag}
                     </span>
                   </div>
 
-                  <h3 className="font-display mt-5 text-[19px] font-bold tracking-[-0.02em] text-[var(--ink-primary)]">
+                  <h3 className="font-display mt-4 text-[18px] font-bold tracking-[-0.02em] text-[var(--ink-primary)]">
                     {step.title}
                   </h3>
-                  <p className="mt-2.5 text-[13.5px] leading-[1.6] text-[var(--ink-secondary)]">
+                  <p className="mt-2 text-[13.5px] leading-[1.6] text-[var(--ink-secondary)]">
                     {step.desc}
                   </p>
                 </div>
 
-                <div className="mt-6 border-t border-[var(--border-hairline)] pt-3 font-mono-tabular text-[11px] text-[var(--ink-muted)]">
+                <div className="mt-5 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1.5 font-mono-tabular text-[10.5px] text-[var(--ink-muted)]">
                   {STEP_INVARIANTS[i]}
                 </div>
               </article>
@@ -287,13 +493,13 @@ export function LandingPage({
         </div>
       </section>
 
-      {/* Section 03 — Swiss Railway Departure-Board Instruments Directory */}
+      {/* Section 03 — Modern Swiss Departure-Board Modules Directory */}
       <section
         id="modules"
-        className="border-b border-[var(--ink-primary)] bg-[var(--bg-canvas)]"
+        className="border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]"
       >
-        <div className="mx-auto max-w-[1320px]">
-          <div className="flex flex-col justify-between gap-4 border-b border-[var(--border-hairline)] px-5 py-10 sm:px-8 lg:flex-row lg:items-end">
+        <div className="mx-auto max-w-[1320px] px-5 py-14 sm:px-8 lg:py-18">
+          <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
             <div>
               <div className="spec-label">{t.landing.modulesKicker}</div>
               <h2 className="font-display mt-3 text-[28px] leading-[1.1] font-bold tracking-[-0.03em] text-[var(--ink-primary)] sm:text-[38px]">
@@ -305,21 +511,26 @@ export function LandingPage({
             </p>
           </div>
 
-          <div className="divide-y divide-[var(--border-hairline)] bg-[var(--bg-surface)]">
+          <div className="panel-chassis mt-8 divide-y divide-[var(--border-hairline)] overflow-hidden">
             {modules.map((m) => (
               <button
                 key={m.tab}
                 type="button"
                 onClick={() => onLaunchDesk(m.tab)}
-                className="group grid w-full grid-cols-1 items-center gap-4 px-5 py-6 text-left transition-colors hover:bg-[var(--ink-primary)] hover:text-[var(--bg-surface)] sm:px-8 lg:grid-cols-12"
+                className="group grid w-full grid-cols-1 items-center gap-4 px-6 py-6 text-left transition-all hover:bg-[var(--bg-contrast)] hover:text-[var(--ink-on-dark)] lg:grid-cols-12"
               >
                 <div className="flex items-baseline gap-4 lg:col-span-4">
                   <span className="font-mono-tabular text-[13px] font-semibold text-[var(--accent-chrono)]">
                     [{m.num}]
                   </span>
                   <div>
-                    <div className="font-display text-[22px] font-bold tracking-[-0.025em]">
-                      {m.title}
+                    <div className="flex items-center gap-2">
+                      <span className="font-display text-[21px] font-bold tracking-[-0.025em]">
+                        {m.title}
+                      </span>
+                      <span className="rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-1.5 py-0.5 font-mono-tabular text-[9.5px] font-semibold text-[var(--ink-secondary)] group-hover:border-white/20 group-hover:bg-white/10 group-hover:text-white">
+                        {m.badge}
+                      </span>
                     </div>
                     <div className="font-mono-tabular mt-0.5 text-[10.5px] tracking-[0.08em] opacity-65">
                       {m.tag}
@@ -332,7 +543,7 @@ export function LandingPage({
                 </p>
 
                 <div className="flex items-center justify-start lg:col-span-3 lg:justify-end">
-                  <span className="inline-flex items-center gap-2 border border-current px-4 py-2 font-mono-tabular text-[11.5px] font-semibold tracking-[0.06em] uppercase transition-colors group-hover:border-[var(--accent-chrono)] group-hover:bg-[var(--accent-chrono)] group-hover:text-white">
+                  <span className="inline-flex items-center gap-2 rounded-[6px] border border-current px-4 py-2 font-mono-tabular text-[11.5px] font-semibold tracking-[0.06em] uppercase transition-colors group-hover:border-[var(--accent-chrono)] group-hover:bg-[var(--accent-chrono)] group-hover:text-white">
                     <span>{m.cta}</span>
                     <ArrowUpRight className="h-3.5 w-3.5" />
                   </span>
@@ -343,7 +554,7 @@ export function LandingPage({
         </div>
       </section>
 
-      {/* Closing Broadsheet & Horological Colophon */}
+      {/* Closing Broadsheet & Technical Colophon */}
       <section className="bg-[var(--bg-contrast)] text-[var(--ink-on-dark)]">
         <div className="mx-auto flex max-w-[1320px] flex-col items-start justify-between gap-8 px-5 py-14 sm:px-8 lg:flex-row lg:items-center">
           <div className="max-w-2xl">
@@ -362,7 +573,7 @@ export function LandingPage({
             <button
               type="button"
               onClick={() => onLaunchDesk("streams")}
-              className="inline-flex items-center gap-2 border border-[var(--accent-chrono)] bg-[var(--accent-chrono)] px-6 py-3 font-mono-tabular text-[12px] font-semibold tracking-[0.06em] text-white uppercase transition-colors hover:bg-[var(--accent-chrono-hover)]"
+              className="inline-flex items-center gap-2 rounded-[8px] bg-[var(--accent-chrono)] px-6 py-3 font-mono-tabular text-[12px] font-semibold tracking-[0.06em] text-white uppercase transition-all hover:-translate-y-0.5 hover:bg-[var(--accent-chrono-hover)]"
             >
               <span>{t.landing.closingPrimary}</span>
               <ArrowUpRight className="h-4 w-4" />
@@ -374,7 +585,7 @@ export function LandingPage({
                 onLaunchDesk("streams");
                 onOpenProviderModal();
               }}
-              className="inline-flex items-center gap-2 border border-[var(--border-on-dark)] px-5 py-3 font-mono-tabular text-[12px] font-semibold tracking-[0.06em] text-[var(--ink-on-dark)] uppercase transition-colors hover:bg-white/10"
+              className="inline-flex items-center gap-2 rounded-[8px] border border-[var(--border-on-dark)] px-5 py-3 font-mono-tabular text-[12px] font-semibold tracking-[0.06em] text-[var(--ink-on-dark)] uppercase transition-colors hover:bg-white/10"
             >
               <SlidersHorizontal className="h-3.5 w-3.5" />
               <span>{t.landing.closingSecondary}</span>

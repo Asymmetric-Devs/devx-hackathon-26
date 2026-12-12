@@ -68,7 +68,7 @@ export function AnalyticsRunwayView({
         <button
           type="button"
           onClick={handleExportCsv}
-          className="inline-flex items-center gap-1.5 border border-[var(--ink-primary)] bg-[var(--ink-primary)] px-4 py-2 font-mono-tabular text-[11.5px] font-semibold text-[var(--bg-surface)] uppercase transition-colors hover:border-[var(--accent-chrono)] hover:bg-[var(--accent-chrono)] hover:text-white"
+          className="inline-flex items-center gap-1.5 rounded-[7px] border border-[var(--ink-primary)] bg-[var(--ink-primary)] px-4 py-2 font-mono-tabular text-[11.5px] font-semibold text-[var(--bg-surface)] uppercase transition-all hover:border-[var(--accent-chrono)] hover:bg-[var(--accent-chrono)] hover:text-white active:translate-y-[0.5px]"
         >
           <Download className="h-3.5 w-3.5" />
           {t.analytics.exportCsv}
@@ -76,7 +76,7 @@ export function AnalyticsRunwayView({
       </div>
 
       {/* 4 KPI Ledger Strip */}
-      <section className="grid grid-cols-1 divide-y divide-[var(--border-hairline)] border border-[var(--ink-primary)] bg-[var(--bg-surface)] sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-y-0">
+      <section className="panel-chassis grid grid-cols-1 divide-y divide-[var(--border-hairline)] overflow-hidden sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-y-0">
         <div className="p-4.5">
           <div className="font-mono-tabular text-[11px] font-medium tracking-[0.04em] text-[var(--ink-muted)] uppercase">
             {t.analytics.kpiRunRate}
@@ -160,7 +160,7 @@ export function AnalyticsRunwayView({
       </section>
 
       {/* Interactive Treasury Runway Forecast */}
-      <section className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
+      <section className="panel-chassis p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-display text-[16px] font-bold text-[var(--ink-primary)]">
@@ -168,7 +168,7 @@ export function AnalyticsRunwayView({
             </h2>
             <div className="mt-1 flex flex-wrap items-center gap-4 text-[12px] text-[var(--ink-secondary)]">
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2 w-4 bg-[var(--ink-primary)]" />
+                <span className="h-2 w-4 rounded-xs bg-[var(--ink-primary)]" />
                 {t.analytics.legendTreasury}
               </span>
               <span className="inline-flex items-center gap-1.5">
@@ -178,17 +178,15 @@ export function AnalyticsRunwayView({
             </div>
           </div>
 
-          <div className="inline-flex border border-[var(--border-hairline)] bg-[var(--bg-canvas)] font-mono-tabular text-[11px]">
-            {([30, 60, 90] as const).map((days, idx) => (
+          <div className="inline-flex rounded-[7px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-0.5 font-mono-tabular text-[11px]">
+            {([30, 60, 90] as const).map((days) => (
               <button
                 key={days}
                 type="button"
                 onClick={() => setHorizonDays(days)}
-                className={`px-3 py-1.5 font-semibold transition-colors ${
-                  idx > 0 ? "border-l border-[var(--border-hairline)]" : ""
-                } ${
+                className={`rounded-[5px] px-3 py-1 font-semibold transition-colors ${
                   horizonDays === days
-                    ? "bg-[var(--ink-primary)] text-[var(--bg-surface)]"
+                    ? "bg-[var(--ink-primary)] text-[var(--bg-surface)] shadow-xs"
                     : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
                 }`}
               >
@@ -205,7 +203,7 @@ export function AnalyticsRunwayView({
       </section>
 
       {/* Department & Stream Cost Ledger */}
-      <section className="border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+      <section className="panel-chassis overflow-hidden">
         <div className="border-b border-[var(--border-hairline)] px-5 py-3.5">
           <h2 className="font-display text-[15.5px] font-bold text-[var(--ink-primary)]">
             {t.analytics.ledgerTitle}
@@ -275,7 +273,7 @@ export function AnalyticsRunwayView({
                     </td>
                     <td className="px-5 py-3 text-right">
                       <span
-                        className={`px-2 py-0.5 font-mono-tabular text-[10.5px] font-semibold uppercase ${
+                        className={`rounded-[5px] px-2 py-0.5 font-mono-tabular text-[10.5px] font-semibold uppercase ${
                           snap.isComplete
                             ? "bg-[var(--accent-emerald-bg)] text-[var(--accent-emerald)]"
                             : snap.isBeforeCliff

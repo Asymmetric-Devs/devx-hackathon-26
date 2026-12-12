@@ -161,7 +161,7 @@ export function RunwayChart({ points, runwayDays }: RunwayChartProps) {
               textAnchor={anchor}
               fill="var(--ink-muted)"
               fontSize="10.5"
-              fontFamily="JetBrains Mono, monospace"
+              fontFamily="IBM Plex Mono, monospace"
             >
               {t.analytics.hoverDay} {pt.dayOffset} ({pt.dateIso.slice(5)})
             </text>
@@ -205,6 +205,7 @@ export function RunwayChart({ points, runwayDays }: RunwayChartProps) {
               y={pad.top + 2}
               width="128"
               height="18"
+              rx="4"
               fill="var(--bg-surface)"
               stroke="var(--accent-crimson)"
               strokeWidth="1"
@@ -258,7 +259,7 @@ export function RunwayChart({ points, runwayDays }: RunwayChartProps) {
       </svg>
 
       {activePoint ? (
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-3 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2 text-[12px]">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-3 rounded-[7px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2 text-[12px]">
           <span className="font-mono-tabular font-semibold text-[var(--ink-primary)]">
             {t.analytics.hoverDay} {activePoint.dayOffset} (
             {activePoint.dateIso})

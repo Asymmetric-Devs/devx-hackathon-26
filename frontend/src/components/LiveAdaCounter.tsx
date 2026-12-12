@@ -13,7 +13,7 @@ type SingleCounterProps = {
 };
 
 /**
- * Isolated leaf ticker updating at 100ms using exact BigInt vesting math from
+ * Isolated leaf ticker updating at 120ms using exact BigInt vesting math from
  * `off-chain`. Isolating the interval here prevents parent tables and charts
  * from re-rendering on every tick.
  */
@@ -60,11 +60,13 @@ export function LiveStreamCounter({
 type AggregateCounterProps = {
   streams: ActiveStream[];
   className?: string;
+  onDark?: boolean;
 };
 
 export function LiveAggregateClaimable({
   streams,
   className = "",
+  onDark = false,
 }: AggregateCounterProps) {
   const [nowMs, setNowMs] = useState(() => Date.now());
 
@@ -88,8 +90,12 @@ export function LiveAggregateClaimable({
   return (
     <span className={`font-mono-tabular ${className}`}>
       <span>{Number(whole).toLocaleString("en-US")}</span>
-      <span className="text-[var(--accent-emerald)]">.{frac}</span>
-      <span className="ml-2 text-[0.42em] font-semibold tracking-normal text-[var(--ink-muted)]">
+      <span className="text-[var(--accent-chrono)]">.{frac}</span>
+      <span
+        className={`ml-2 text-[0.42em] font-semibold tracking-normal ${
+          onDark ? "text-[var(--ink-on-dark-muted)]" : "text-[var(--ink-muted)]"
+        }`}
+      >
         ADA
       </span>
     </span>

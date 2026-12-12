@@ -143,7 +143,7 @@ export const TRANSLATIONS = {
       footerTeam: "Asymmetric Devs · Cardano DevX Hackathon 2026",
     },
     sidebar: {
-      sandboxLedger: "Local sandbox ledger",
+      sandboxLedger: "Local sandbox",
       cardanoPrefix: "Cardano",
       streamsLabel: "My Streams",
       streamsCaption: "Live accrued claims",
@@ -563,7 +563,7 @@ export const TRANSLATIONS = {
       footerTeam: "Asymmetric Devs · Cardano DevX Hackathon 2026",
     },
     sidebar: {
-      sandboxLedger: "Libro mayor sandbox",
+      sandboxLedger: "Sandbox local",
       cardanoPrefix: "Cardano",
       streamsLabel: "Mis Streams",
       streamsCaption: "Cobros en tiempo real",
@@ -606,7 +606,7 @@ export const TRANSLATIONS = {
       irrevocable: "Irrevocable",
       irrevocableTitle:
         "Beca irrevocable: el empleador no puede cancelarla antes de tiempo",
-      cliffUnlocks: "El cliff abre el",
+      cliffUnlocks: "Cliff:",
       fullyVested: "100% liberado (cierra NFT)",
       vestedSuffix: "% devengado",
       withdrawn: "Retirado",
