@@ -66,19 +66,29 @@ export async function agentWallet(provider: Provider, mnemonic: string[]): Promi
 
 export type CreateStep = "settings" | "mint" | "fund";
 
-/** Generate the demo agent, then run the 3 creation txs, reporting each one as it confirms. */
+/**
+ * Run the 3 creation txs, reporting each one as it confirms. By default it
+ * generates a demo agent and keeps its key in this browser. With `agent` set,
+ * the vault is created for that external agent (the chat server's) and no key
+ * is stored here.
+ */
 export async function createVaultFlow(args: {
   provider: Provider;
   wallet: BrowserWallet;
   ownerAddress: string;
   policy: Policy;
+  agent?: { address: string; floatLovelace?: number };
   onStep: (step: CreateStep, phase: "signing" | "done", txHash?: string) => void;
 }): Promise<StoredVault> {
   const { provider, wallet, policy, onStep } = args;
-  const words = MeshWallet.brew() as string[];
-  const agent = await agentWallet(provider, words);
-  const agentAddress = await agent.getChangeAddress();
-  saveAgentMnemonic(agentAddress, words);
+  let agentAddress: string;
+  if (args.agent) {
+    agentAddress = args.agent.address;
+  } else {
+    const words = MeshWallet.brew() as string[];
+    agentAddress = await (await agentWallet(provider, words)).getChangeAddress();
+    saveAgentMnemonic(agentAddress, words);
+  }
 
   const hashes: string[] = [];
   const deployment = await createVault(
@@ -88,7 +98,7 @@ export async function createVaultFlow(args: {
       policy: toVaultPolicy(policy),
       treasuryAddress: config.treasuryAddress || DEFAULT_TREASURY_ADDRESS,
       applyDelay: DEFAULT_APPLY_DELAY_MS,
-      agentFloatLovelace: AGENT_FLOAT_LOVELACE,
+      agentFloatLovelace: args.agent?.floatLovelace ?? AGENT_FLOAT_LOVELACE,
       fundLovelace: Number(policy.initialDepositLovelace),
     },
     async (built, step) => {

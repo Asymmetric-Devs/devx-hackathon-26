@@ -155,7 +155,7 @@ describe("http: owner sessions beside the pool", () => {
       sweep: async () => ({ status: "vault_open" }),
       supplierAddress: SUPPLIER,
       policy: SUGGESTED_POLICY,
-      describe: async () => ({ address: "addr_test1vault", supplier: SUPPLIER, budgetAda: 20, usedAda: 0, remainingAda: 20, balanceAda: 25, periodEndsAt: "x" }),
+      describe: async () => ({ address: "addr_test1vault", supplier: SUPPLIER, budgetAda: 20, usedAda: 0, remainingAda: 20, balanceAda: 25, periodEndsAt: "x", feeCapAda: 2, accruedFeeAda: 0 }),
       network: "preprod",
       allowedOrigins: [],
       chatLimiter: new RateLimiter(100, 1000),

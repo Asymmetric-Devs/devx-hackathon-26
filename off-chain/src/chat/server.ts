@@ -21,6 +21,8 @@ export type SessionSummary = {
   remainingAda: number;
   balanceAda: number;
   periodEndsAt: string;
+  feeCapAda: number;
+  accruedFeeAda: number;
 };
 
 export type ServerOptions = {

@@ -1,3 +1,6 @@
+import type { VaultDeployment } from "@agentvault/off-chain";
+import type { Policy } from "./types";
+
 // Pure logic of the "Talk to the agent" panel: the server's response shapes,
 // the mapping to cards, the offline state and the session token.
 
@@ -68,6 +71,11 @@ export const touchesVault = (actions: Action[]): boolean => actions.some((a) => 
 
 export type ChatAvailability = "checking" | "online" | "offline";
 
+export type Health = {
+  llm: boolean;
+  options?: { testVault?: { available: boolean; reason?: string }; ownWallet?: { available: boolean } };
+};
+
 /** The offline state: no URL, an unreachable server, or a server without an LLM key. */
 export function availability(url: string, health: { llm?: boolean } | "unreachable" | null): ChatAvailability {
   if (!url) return "offline";
@@ -76,11 +84,24 @@ export function availability(url: string, health: { llm?: boolean } | "unreachab
   return "online";
 }
 
+export type OptionState = { available: boolean; reason?: string };
+
+/** Which ways in the server offers. An older server without `options` offers both. */
+export function optionStates(health: Health | "unreachable" | null): { testVault: OptionState; ownWallet: OptionState } {
+  if (health === null || health === "unreachable" || !health.options) return { testVault: { available: true }, ownWallet: { available: true } };
+  const { testVault, ownWallet } = health.options;
+  return { testVault: testVault ?? { available: true }, ownWallet: ownWallet ?? { available: true } };
+}
+
 /** Re-poll /health while offline so the chat appears by itself; back off once online. */
 export const healthPollMs = (state: ChatAvailability): number => (state === "online" ? 60_000 : 10_000);
 
+export type SessionKind = "pool" | "owner";
+
+/** A vault bound to the session (a test vault, or the visitor's own). */
 export type SessionView = {
   status: "ready";
+  kind?: SessionKind;
   address: string;
   explorerUrl?: string;
   supplier: string;
@@ -89,19 +110,104 @@ export type SessionView = {
   remainingAda: number;
   balanceAda: number;
   periodEndsAt: string;
+  agentAddress?: string;
+  deployment?: VaultDeployment;
+  feeCapAda?: number;
+  accruedFeeAda?: number;
 };
 export type SessionPending = { status: "preparing"; position: number };
+export type SuggestedPolicy = { budgetAda: number; period: "day" | "week"; fundAda: number; maxNetworkFeeAda: number; agentFloatAda: number };
+/** An own-wallet session waiting for the visitor to create the vault. */
+export type SessionAwaiting = { status: "awaiting_vault"; kind: "owner"; agentAddress: string; supplierAddress: string; policy: SuggestedPolicy };
+export type SessionState = SessionView | SessionPending | SessionAwaiting;
+
+/** The server's suggested policy as the form policy of the creation flow (supplier is the only recipient). */
+export function toPolicy(p: SuggestedPolicy, supplier: string, fundAda = p.fundAda): Policy {
+  const lovelace = (ada: number) => BigInt(Math.round(ada * 1_000_000));
+  return {
+    budgetLovelace: lovelace(p.budgetAda),
+    period: p.period,
+    recipients: [supplier],
+    maxNetworkFeeLovelace: lovelace(p.maxNetworkFeeAda),
+    initialDepositLovelace: lovelace(fundAda),
+  };
+}
+
+/** ADA the visitor's wallet needs: the fund, the agent's float, and about 2 ADA of fees and change. */
+export const walletNeedAda = (p: SuggestedPolicy, fundAda = p.fundAda): number => fundAda + p.agentFloatAda + 2;
+
+/** The fund amount a visitor typed: at least the period budget, at most 1000 ADA. */
+export function parseFundAda(raw: string, p: SuggestedPolicy): number | null {
+  const n = Number(raw.trim().replace(",", "."));
+  if (!Number.isFinite(n) || n < p.budgetAda || n > 1000) return null;
+  return Math.round(n * 1e6) / 1e6;
+}
+
+export type RuleRowId = "budget" | "recipient" | "feeCap" | "protocolFee";
+
+/** The panel row a rejection's rule belongs to. The signer rule has no row. */
+export function ruleRowOf(rule: string): RuleRowId | null {
+  switch (rule) {
+    case "periodLimit": return "budget";
+    case "allowList": return "recipient";
+    case "feeCap": return "feeCap";
+    case "protocolFee": return "protocolFee";
+    default: return null;
+  }
+}
+
+/** The row to highlight after a chat turn: the rule of the last blocked payment. */
+export function highlightedRule(actions: Action[]): RuleRowId | null {
+  for (const a of [...actions].reverse()) if (a.kind === "payment" && a.status === "blocked") return ruleRowOf(a.rule);
+  return null;
+}
+
+export type RulesData = {
+  budgetAda: number;
+  remainingAda: number;
+  intervalMs: number;
+  periodEndsAt: string;
+  supplier: string;
+  feeCapAda: number;
+  feeBps: number;
+  accruedFeeAda: number;
+};
+
+/** The four rows of "Rules of this vault", from the server's read of the vault and its deployment. */
+export function rulesOf(v: SessionView): RulesData {
+  const policy = v.deployment?.policy;
+  return {
+    budgetAda: v.budgetAda,
+    remainingAda: v.remainingAda,
+    intervalMs: policy?.intervalMs ?? 86_400_000,
+    periodEndsAt: v.periodEndsAt,
+    supplier: v.supplier,
+    feeCapAda: v.feeCapAda ?? (policy ? policy.maxNetworkFee / 1_000_000 : 0),
+    feeBps: policy?.feeBps ?? 0,
+    accruedFeeAda: v.accruedFeeAda ?? 0,
+  };
+}
 
 const TOKEN_KEY = "agentvault.chatToken";
-export const loadToken = (): string | null => {
+const KIND_KEY = "agentvault.chatKind";
+export type StoredSession = { token: string; kind: SessionKind };
+export const loadSession = (): StoredSession | null => {
   try {
-    return localStorage.getItem(TOKEN_KEY);
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (!token) return null;
+    return { token, kind: localStorage.getItem(KIND_KEY) === "owner" ? "owner" : "pool" };
   } catch {
     return null;
   }
 };
-export const saveToken = (t: string) => localStorage.setItem(TOKEN_KEY, t);
-export const clearToken = () => localStorage.removeItem(TOKEN_KEY);
+export const saveSession = (s: StoredSession) => {
+  localStorage.setItem(TOKEN_KEY, s.token);
+  localStorage.setItem(KIND_KEY, s.kind);
+};
+export const clearToken = () => {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(KIND_KEY);
+};
 
 export class ChatApiError extends Error {
   constructor(public status: number, public code: string, message: string) {
@@ -119,16 +225,21 @@ async function call<T>(url: string, path: string, init?: RequestInit): Promise<T
   return body as T;
 }
 
-export const fetchHealth = async (url: string): Promise<{ llm: boolean } | "unreachable"> => {
+export const fetchHealth = async (url: string): Promise<Health | "unreachable"> => {
   try {
-    return await call<{ llm: boolean }>(url, "/health");
+    return await call<Health>(url, "/health");
   } catch {
     return "unreachable";
   }
 };
-export const createSession = (url: string) =>
-  call<{ token: string } & (SessionView | SessionPending)>(url, "/session", { method: "POST", body: "{}" });
-export const getSession = (url: string, token: string) => call<SessionView | SessionPending>(url, `/session/${token}`);
+export const createSession = (url: string, kind: SessionKind) =>
+  call<{ token: string } & SessionState>(url, "/session", { method: "POST", body: JSON.stringify({ kind }) });
+export const getSession = (url: string, token: string) => call<SessionState>(url, `/session/${token}`);
+export const bindVault = (url: string, token: string, deployment: VaultDeployment) =>
+  call<SessionView>(url, `/session/${token}/vault`, { method: "POST", body: JSON.stringify({ deployment }) });
+export const sweepAgent = (url: string, token: string, ownerAddress: string) =>
+  call<{ status: string; txHash?: string }>(url, `/session/${token}/sweep`, { method: "POST", body: JSON.stringify({ ownerAddress }) });
+export const dropSession = (url: string, token: string) => call<{ ok: boolean }>(url, `/session/${token}`, { method: "DELETE" }).catch(() => undefined);
 export const sendChat = (url: string, token: string, messages: { role: "user" | "assistant"; content: string }[]) =>
   call<ChatReply>(url, "/chat", { method: "POST", body: JSON.stringify({ token, messages }) });
 

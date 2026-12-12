@@ -198,7 +198,7 @@ export function App() {
               <p className="sub">{t("agentPageSub")}</p>
             </div>
             {config.network !== "preprod" && <p className="notice error">{t("networkWarn")}</p>}
-            <AgentChat />
+            <AgentChat prov={prov} wallets={wallets} connected={connected} connect={connect} walletError={error} onDeploymentsChanged={refresh} />
           </div>
         </section>
           </>

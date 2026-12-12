@@ -178,6 +178,8 @@ async function main() {
         remainingAda: s.remainingAda,
         balanceAda: s.balanceAda,
         periodEndsAt: s.periodEndsAt,
+        feeCapAda: s.feeCapAda,
+        accruedFeeAda: s.accruedFeeAda,
       };
     },
     network: env.network,

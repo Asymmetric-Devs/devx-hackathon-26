@@ -422,7 +422,7 @@ describe("http server", () => {
   afterEach(() => servers.splice(0).forEach((s) => s.close()));
 
   const summary: SessionSummary = {
-    address: "addr_test1vault", supplier: ADDRESS, budgetAda: 20, usedAda: 0, remainingAda: 20, balanceAda: 25, periodEndsAt: "x",
+    address: "addr_test1vault", supplier: ADDRESS, budgetAda: 20, usedAda: 0, remainingAda: 20, balanceAda: 25, periodEndsAt: "x", feeCapAda: 2, accruedFeeAda: 0,
   };
 
   async function start(generate: GenerateFn | null, opts: { size?: number; chat?: RateLimiter; sess?: RateLimiter } = {}) {
