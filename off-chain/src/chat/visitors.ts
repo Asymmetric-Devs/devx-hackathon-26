@@ -103,6 +103,9 @@ export class VaultPool {
     this.opts.storage.save(this.state);
   }
 
+  get capacity(): number {
+    return this.opts.maxLive;
+  }
   readyCount(): number {
     return this.state.pool.length;
   }

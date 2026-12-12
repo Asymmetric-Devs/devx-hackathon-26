@@ -33,6 +33,13 @@ export type VaultOps = {
   explain(error: unknown): RejectionReason;
 };
 
+/** The agent key holds too little ADA to pay fees and collateral. */
+export class AgentFloatError extends Error {
+  constructor(public lovelace: number) {
+    super("agent float too small");
+  }
+}
+
 export type ChatTool = {
   name: string;
   description: string;
@@ -83,6 +90,9 @@ export function createTools({ ops, mutex, cap, actions }: ToolDeps): ChatTool[] 
           actions.push({ kind: "payment", status: "accepted", recipient: to, lovelace, txHash, explorerUrl });
           return `ACCEPTED on-chain: ${formatAda(lovelace)} sent to ${to}. Money moved. Transaction ${explorerUrl ?? txHash}`;
         } catch (error) {
+          if (error instanceof AgentFloatError) {
+            return "The agent has too little ADA for network fees and collateral (its float is used up), so this was not attempted. No money moved. The owner would need to send the agent a few ADA.";
+          }
           if (submitted) {
             return "The transaction was submitted but its confirmation could not be read. Money may have moved; check the vault status.";
           }

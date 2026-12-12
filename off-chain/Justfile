@@ -74,9 +74,10 @@ vault-revoke: _install
 vault-close: _install
     npx tsx src/cli.ts vault-close
 
-# AI agent chat endpoint (Node http, POST /chat, GET /health). Needs
-# AGENT_MNEMONIC and a chain connection; ANTHROPIC_API_KEY enables the model
-# (without it the server runs and reports llm:false). Port CHAT_PORT (8787).
+# AI agent chat endpoint (Node http, POST /chat, GET /health). Needs a chain
+# connection; GEMINI_API_KEY enables the model (without it the server runs and
+# reports llm:false). MNEMONIC is optional: it is the sponsor wallet of the
+# "test vault" option. Port CHAT_PORT (8787).
 agent-server: _install
     @npm run --silent bundle-blueprint
     npx tsx src/chat/main.ts

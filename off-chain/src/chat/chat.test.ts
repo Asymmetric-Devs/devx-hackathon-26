@@ -7,6 +7,7 @@ import { runCleanup, selectIdle } from "./cleanup.js";
 import { createKeyReader } from "./keys.js";
 import { Mutex, PaymentCap, RateLimiter } from "./limits.js";
 import { createChatServer, type SessionSummary } from "./server.js";
+import { ownerMemoryStorage, OwnerSessionStore, SUGGESTED_POLICY } from "./owner-sessions.js";
 import { memoryStorage, type Visitor, VaultPool } from "./visitors.js";
 import { createTools, type StatusSummary, type VaultOps } from "./tools.js";
 import { parseChatBody, validateAmountAda, validateRecipient } from "./validate.js";
@@ -432,6 +433,11 @@ describe("http server", () => {
     const server = createChatServer({
       service: createChatService({ generate: () => generate, opsFor: () => fakeOps() }),
       pool,
+      owners: new OwnerSessionStore({ storage: ownerMemoryStorage(), maxLive: 5, newAgent: async () => ({ mnemonic: ["k"], address: "agent" }) }),
+      verify: async (_s, raw) => ({ ok: true, deployment: raw as never }),
+      sweep: async () => ({ status: "nothing" }),
+      supplierAddress: ADDRESS,
+      policy: SUGGESTED_POLICY,
       describe: async () => summary,
       network: "preprod",
       allowedOrigins: ["http://localhost:5173"],
@@ -450,7 +456,8 @@ describe("http server", () => {
   it("health reports llm and pool; chat is 503 chat_offline without a key", async () => {
     const url = await start(null);
     expect(await (await fetch(`${url}/health`)).json()).toEqual({
-      ok: true, llm: false, network: "preprod", pool: { ready: 1, waiting: 0, live: 0 },
+      ok: true, llm: false, network: "preprod", pool: { ready: 1, waiting: 0, live: 0 }, owners: { live: 0 },
+      options: { testVault: { available: true }, ownWallet: { available: true } },
     });
     const token = await session(url); // the pool works without a key
     const res = await post(url, "/chat", { token, messages: msgs });
