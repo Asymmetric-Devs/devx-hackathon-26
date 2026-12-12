@@ -18,14 +18,16 @@
   --blocked-line: #FECDCA;
   --warning: #B54708;
 
+  --ink: #0B0F1A;
   --radius-control: 8px;
+  --radius-tile: 24px;
   --radius-panel: 12px;
   --shadow-float: 0 8px 24px rgba(16, 24, 40, .08);
 
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px; --s9: 96px;
 
   --font-body: "Inter Tight", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: var(--font-body);
+  --font-display: "Instrument Serif", ui-serif, Georgia, "Times New Roman", serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Panels read these, so a component works on any surface. */

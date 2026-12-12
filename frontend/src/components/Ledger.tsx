@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { explorerTx } from "../logic";
 import { useI18n } from "../i18n";
+import { timelineMeta } from "../timeline";
 
 export interface LedgerRow {
   id: string;
@@ -28,27 +29,33 @@ export function CopyHash({ hash }: { hash: string }) {
   );
 }
 
+/** Activity as a vertical timeline: a dot colored by outcome, a meta line, then the event. */
 export function Ledger({ rows, empty, loading }: { rows: LedgerRow[] | null; empty: string; loading?: boolean }) {
   const { t } = useI18n();
   if (rows === null) {
     return (
-      <div className="ledger" aria-busy={loading !== false}>
-        {[0, 1, 2, 3].map((i) => <div key={i} className="ledger-row"><span className="skel" style={{ width: `${60 + i * 8}%`, height: 14 }} /></div>)}
+      <div className="timeline" aria-busy={loading !== false}>
+        {[0, 1, 2, 3].map((i) => <div key={i} className="tl-item"><span className="skel" style={{ width: `${60 + i * 8}%`, height: 14 }} /></div>)}
       </div>
     );
   }
-  if (rows.length === 0) return <div className="ledger empty">{empty}</div>;
+  if (rows.length === 0) return <div className="timeline empty">{empty}</div>;
   return (
-    <div className="ledger" role="table">
-      <div className="ledger-head" role="row"><span>{t("lgTime")}</span><span>{t("lgEvent")}</span><span className="num">{t("lgAmount")}</span><span>{t("lgTx")}</span></div>
+    <ol className="timeline">
       {rows.map((r) => (
-        <div key={r.id} className={`ledger-row ${r.kind}`} role="row">
-          <span className="mono time">{r.time}</span>
-          <span className="event">{r.event}{r.detail && <small>{r.detail}</small>}</span>
-          <span className="mono num">{r.amount ?? ""}</span>
-          <span className="tx">{r.txHash ? <CopyHash hash={r.txHash} /> : <span className="muted">{t("notSubmitted")}</span>}</span>
-        </div>
+        <li key={r.id} className={`tl-item ${r.kind}`}>
+          <span className="tl-dot" aria-hidden="true" />
+          <span className="tl-meta">{timelineMeta(r.kind, r.time, t)}</span>
+          <span className="tl-main">
+            {r.txHash
+              ? <a href={explorerTx(r.txHash)} target="_blank" rel="noreferrer">{r.event}</a>
+              : <span>{r.event}</span>}
+            {r.amount && <span className="mono tl-amount">{r.amount}</span>}
+          </span>
+          {r.detail && <span className="tl-detail">{r.detail}</span>}
+          <span className="tl-tx">{r.txHash ? <CopyHash hash={r.txHash} /> : <span className="muted">{t("notSubmitted")}</span>}</span>
+        </li>
       ))}
-    </div>
+    </ol>
   );
 }

@@ -36,6 +36,22 @@ const TABS = [
 ] as const satisfies readonly { id: string; label: Key }[];
 type Tab = (typeof TABS)[number]["id"];
 const SPEC_URL = "https://github.com/Asymmetric-Devs/devx-hackathon-26/blob/main/spec/agentvault.md";
+const DEV_SNIPPET = `import { buildAgentPay }
+  from "@agentvault/off-chain";
+
+const { built } = await buildAgentPay(
+  input,       // provider + agent wallet
+  deployment,
+  recipient,   // on the allow list
+  2_000_000n,  // within the budget
+);
+await built.sign();
+await built.submit();`;
+
+function Arrow() {
+  return <span className="arrow" aria-hidden="true">{"\u2197"}</span>;
+}
+
 const REPO_URL = "https://github.com/Asymmetric-Devs/devx-hackathon-26";
 
 export function App() {
@@ -107,7 +123,7 @@ export function App() {
     <>
       <header className="topbar">
         <div className="container bar">
-          <a className="brand" href={routeHref.welcome} aria-label={t("homeLabel")}><Logo /></a>
+          <a className="brand pill-dark" href={routeHref.welcome} aria-label={t("homeLabel")}><Logo /></a>
           <nav className="links" aria-label={t("navLabel")}>
             {([["welcome", "navHome"], ["agent", "navAgent"], ["console", "navConsole"]] as [Route, Key][]).map(([r, k]) => (
               <a key={r} href={routeHref[r]} className={r === route ? "active" : ""} aria-current={r === route ? "page" : undefined}>{t(k)}</a>
@@ -143,9 +159,26 @@ export function App() {
               <h1>{t("heroTitle")}</h1>
               <p className="sub">{t("heroSub")}</p>
             </div>
-            <div className="cta-row">
-              <a className="btn primary cta-main" href={routeHref.agent}>{t("ctaTry")}</a>
-              <a className="btn cta-main" href={routeHref.console}>{t("ctaCreate")}</a>
+            <div className="tiles">
+              <a className="tile tile-agent" href={routeHref.agent}>
+                <span className="tile-kicker">{t("tileAgentKicker")}</span>
+                <h2>{t("tileAgentTitle")}</h2>
+                <p>{t("tileAgentText")}</p>
+                <span className="tile-go">{t("ctaTry")}<Arrow /></span>
+              </a>
+              <a className="tile tile-vault" href={routeHref.console}>
+                <span className="tile-kicker">{t("tileVaultKicker")}</span>
+                <h2>{t("tileVaultTitle")}</h2>
+                <p>{t("tileVaultText")}</p>
+                <span className="tile-go">{t("ctaCreate")}<Arrow /></span>
+              </a>
+              <div className="tile tile-dev">
+                <span className="tile-kicker">{t("tileDevKicker")}</span>
+                <h2>{t("tileDevTitle")}</h2>
+                <p>{t("tileDevText")}</p>
+                <pre className="tile-code" tabIndex={0}><code>{DEV_SNIPPET}</code></pre>
+                <a className="tile-go" href={REPO_URL} target="_blank" rel="noreferrer">{t("seeRepo")}<Arrow /></a>
+              </div>
             </div>
             <p className="cta-note">{t("noWalletLine")}</p>
             {config.network !== "preprod" && <p className="notice error">{t("networkWarn")}</p>}
@@ -154,16 +187,17 @@ export function App() {
 
         <section className="section">
           <div className="container">
-            <h2>{t("howTitle")}</h2>
+            <h2 className="mark mark-accent">{t("howTitle")}</h2>
             <p className="section-sub">{t("howSub")}</p>
             <Flow deployment={demoDeployment} state={demo.state} />
+            <p className="section-more"><a className="see-more" href={SPEC_URL} target="_blank" rel="noreferrer">{t("seeSpec")}<Arrow /></a></p>
           </div>
         </section>
 
         <section className="section tinted">
           <div className="container demo-grid">
             <div>
-              <h2>{t("demoTitle")}</h2>
+              <h2 className="mark mark-accent">{t("demoTitle")}</h2>
               <p className="section-sub">{t("demoSub")}</p>
               <p className="rules-line mono">{rulesLine}</p>
             </div>
@@ -181,12 +215,12 @@ export function App() {
           <div className="container">
             <div className="section-row">
               <div>
-                <h2>{t("actTitle")}</h2>
+                <h2 className="mark mark-ok">{t("actTitle")}</h2>
                 <p className="section-sub">{t("actSub")}</p>
               </div>
-              <a className="btn-text" href={`https://preprod.cardanoscan.io/address/${demoVaultAddress}`} target="_blank" rel="noreferrer">{t("openScan")}</a>
+              <a className="see-more" href={`https://preprod.cardanoscan.io/address/${demoVaultAddress}`} target="_blank" rel="noreferrer">{t("openScan")}<Arrow /></a>
             </div>
-            {prov ? <Ledger rows={activityRows(demo.activity, t, locale)} empty={t("actEmpty")} /> : <div className="ledger empty">{t("actNoProvider")}</div>}
+            {prov ? <Ledger rows={activityRows(demo.activity, t, locale)} empty={t("actEmpty")} /> : <div className="timeline empty">{t("actNoProvider")}</div>}
           </div>
         </section>
 
@@ -211,7 +245,7 @@ export function App() {
           <>
         <section className="section tinted console-section">
           <div className="container">
-            <h2>{t("conTitle")}</h2>
+            <h2 className="mark mark-accent">{t("conTitle")}</h2>
             <p className="section-sub">{t("conSub")}</p>
             <p className="section-sub con-note">{t("conWalletNote")} <a href="https://docs.cardano.org/cardano-testnets/tools/faucet" target="_blank" rel="noreferrer">{t("faucetLink")}</a>.</p>
             <div className="console">
