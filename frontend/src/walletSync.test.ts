@@ -1,19 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { errorText, waitForWalletToSee } from "./walletSync";
+import { chainPayer, errorText } from "./walletSync";
 
-describe("waitForWalletToSee", () => {
-  it("waits until the wallet lists an output of the tx", async () => {
-    let calls = 0;
-    const wallet = {
-      getUtxos: async () => (++calls < 3 ? [{ input: { txHash: "old" } }] : [{ input: { txHash: "new" } }]),
-    };
-    expect(await waitForWalletToSee(wallet, "new", 1000, 1)).toBe(true);
-    expect(calls).toBe(3);
+describe("chainPayer", () => {
+  class FakeLace {
+    #addr = "addr_test1xyz";
+    getUtxos() { return Promise.resolve(["stale"]); }
+    getCollateral() { return Promise.resolve(["stale"]); }
+    getChangeAddress() { return Promise.resolve(this.#addr); }
+    signTx(tx: string) { return Promise.resolve(`signed:${tx}`); }
+  }
+
+  it("hides the wallet's own UTxO and collateral lists", () => {
+    const p = chainPayer(new FakeLace()) as Partial<FakeLace>;
+    expect(p.getUtxos).toBeUndefined();
+    expect(p.getCollateral).toBeUndefined();
   });
 
-  it("gives up quietly when the tx never shows", async () => {
-    const wallet = { getUtxos: async () => [{ input: { txHash: "old" } }] };
-    expect(await waitForWalletToSee(wallet, "new", 20, 1)).toBe(false);
+  it("still answers the change address and signs, private fields included", async () => {
+    const p = chainPayer(new FakeLace());
+    expect(await p.getChangeAddress()).toBe("addr_test1xyz");
+    expect(await p.signTx("cbor")).toBe("signed:cbor");
   });
 });
 
