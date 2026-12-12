@@ -14,6 +14,7 @@ import {
 } from "devx-hackathon-26-off-chain";
 
 import { useI18n } from "../i18n";
+import { formatWalletError } from "../lib/cardano";
 import {
   type ParsedPayrollRow,
   parsePayrollCsv,
@@ -43,7 +44,10 @@ type CreateStreamModalProps = {
   onClose: () => void;
   protocolParams: StreamProtocolParams;
   treasury: SandboxTreasurySnapshot;
-  onSubmitStreams: (streams: NewStreamInput[]) => Promise<void>;
+  onSubmitStreams: (
+    streams: NewStreamInput[],
+    onProgress?: (stage: string) => void,
+  ) => Promise<void>;
 };
 
 export function CreateStreamModal({
@@ -73,6 +77,7 @@ export function CreateStreamModal({
   const [fundFromTreasury, setFundFromTreasury] = useState(true);
   const [csvText, setCsvText] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [progressStage, setProgressStage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const numLocale = locale === "es" ? "es-AR" : "en-US";
 
@@ -86,9 +91,9 @@ export function CreateStreamModal({
         setCliffValue("0");
         setAmountAda("20");
         setFundFromTreasury(false);
-        if (connectedAddress) {
-          setBeneficiaryAddress(connectedAddress);
-        }
+        setBeneficiaryAddress((prev) =>
+          prev.startsWith("addr_test1qz8k5m9p2r4t6v8") ? "" : prev,
+        );
       } else {
         setDurationUnit("days");
         setDurationValue("30");
@@ -97,7 +102,7 @@ export function CreateStreamModal({
         setFundFromTreasury(true);
       }
     }
-  }, [open, initialTab, mode, connectedAddress]);
+  }, [open, initialTab, mode]);
 
   const parsedBatch: ParsedPayrollRow[] = useMemo(
     () => (tab === "batch" ? parsePayrollCsv(csvText) : []),
@@ -207,24 +212,29 @@ export function CreateStreamModal({
       }
 
       setSubmitting(true);
+      setProgressStage(null);
       try {
-        await onSubmitStreams([
-          {
-            label: label.trim() || "Continuous Payroll Stream",
-            department: department.trim() || "Operations",
-            beneficiaryAddress: beneficiaryAddress.trim(),
-            amountLovelace: singleLovelace,
-            durationMs: Math.round(dur * unitMs),
-            cliffMs: Math.round(cliff * unitMs),
-            cancellable,
-            fundFromTreasury: isSandboxTreasury,
-          },
-        ]);
+        await onSubmitStreams(
+          [
+            {
+              label: label.trim() || "Continuous Payroll Stream",
+              department: department.trim() || "Operations",
+              beneficiaryAddress: beneficiaryAddress.trim(),
+              amountLovelace: singleLovelace,
+              durationMs: Math.round(dur * unitMs),
+              cliffMs: Math.round(cliff * unitMs),
+              cancellable,
+              fundFromTreasury: isSandboxTreasury,
+            },
+          ],
+          setProgressStage,
+        );
         onClose();
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to open stream.");
+        setError(formatWalletError(err, "Failed to open stream."));
       } finally {
         setSubmitting(false);
+        setProgressStage(null);
       }
       return;
     }
@@ -251,6 +261,7 @@ export function CreateStreamModal({
     }
 
     setSubmitting(true);
+    setProgressStage(null);
     try {
       await onSubmitStreams(
         parsedBatch.map((r) => ({
@@ -263,22 +274,24 @@ export function CreateStreamModal({
           cancellable: r.cancellable,
           fundFromTreasury: isSandboxTreasury,
         })),
+        setProgressStage,
       );
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to open batch.");
+      setError(formatWalletError(err, "Failed to open batch."));
     } finally {
       setSubmitting(false);
+      setProgressStage(null);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px]">
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/55 p-4 backdrop-blur-[2px] sm:items-center">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="create-stream-title"
-        className="max-h-[92vh] w-full max-w-2xl overflow-y-auto border border-[var(--ink-primary)] bg-[var(--bg-surface)] text-[var(--ink-primary)]"
+        className="my-auto max-h-[88vh] w-full max-w-2xl overflow-y-auto border border-[var(--ink-primary)] bg-[var(--bg-surface)] text-[var(--ink-primary)]"
       >
         <div className="flex items-center justify-between border-b border-[var(--border-hairline)] px-5 py-4">
           <div>
@@ -676,7 +689,7 @@ export function CreateStreamModal({
               className="border border-[var(--accent-chrono)] bg-[var(--accent-chrono)] px-5 py-2 font-mono-tabular text-[11.5px] font-semibold text-white uppercase hover:bg-[var(--accent-chrono-hover)] disabled:cursor-not-allowed disabled:opacity-40"
             >
               {submitting
-                ? t.createModal.submitting
+                ? (progressStage ?? t.createModal.submitting)
                 : tab === "single"
                   ? t.createModal.submitSingle
                   : `${t.createModal.submitBatchPrefix} ${validBatchCount} ${t.createModal.submitBatchSuffix}`}

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CheckCircle2, Info, X } from "lucide-react";
 import {
+  addressToCredential,
   computeCancelOwedBundle,
   computeProtocolFee,
   computeStreamId,
@@ -17,6 +18,7 @@ import {
   executeLiveOpenStreams,
   fetchLiveProtocolData,
   formatShortHash,
+  formatWalletError,
   hasLiveProviderConfig,
   loadProviderConfig,
   PREPROD_STREAM_VAULT_POLICY_ID,
@@ -160,6 +162,9 @@ export function App() {
             role: "both",
           })),
         );
+        if (live.receipts.length > 0) {
+          setReceipts(live.receipts);
+        }
         setToast({
           tone: "success",
           title: `${t.toasts.syncedTitle} ${cfg.network}`,
@@ -177,6 +182,33 @@ export function App() {
       }
     },
     [t],
+  );
+
+  const schedulePostTxSync = useCallback(
+    (cfg: ProviderSettingsConfig, activeWallet: ConnectedWalletState | null) => {
+      const delays = [15_000, 30_000, 50_000];
+      for (const ms of delays) {
+        window.setTimeout(async () => {
+          await syncLiveChain(cfg);
+          if (activeWallet) {
+            try {
+              const bal = await activeWallet.wallet.getBalance();
+              const lovelace = BigInt(
+                bal.find((a) => a.unit === "lovelace")?.quantity ?? "0",
+              );
+              setWallet((prev) =>
+                prev && prev.address === activeWallet.address
+                  ? { ...prev, balanceLovelace: lovelace }
+                  : prev,
+              );
+            } catch {
+              // Ignore transient wallet refresh errors
+            }
+          }
+        }, ms);
+      }
+    },
+    [syncLiveChain],
   );
 
   // When booting directly into Live Preprod (e.g. via frontend/.env.local), sync chain on mount.
@@ -262,7 +294,7 @@ export function App() {
           title: t.toasts.claimLiveTitle,
           detail: `Tx ${formatShortHash(txHash, 12, 8)} · Cardano ${providerConfig.network} (~20s)`,
         });
-        window.setTimeout(() => void syncLiveChain(providerConfig), 25_000);
+        schedulePostTxSync(providerConfig, wallet);
         return;
       }
 
@@ -352,12 +384,24 @@ export function App() {
           detail: `${t.toasts.partialClaimDetail1} ${formatLovelaceAsAda(newRemaining)} ${t.toasts.partialClaimDetail2}`,
         });
       }
+    } catch (err) {
+      setToast({
+        tone: "warning",
+        title: "Claim failed / Retiro rechazado",
+        detail: formatWalletError(
+          err,
+          "Only the beneficiary wallet (with ~5 tADA collateral) can sign Claim.",
+        ),
+      });
     } finally {
       setBusyStreamId(null);
     }
   };
 
-  const handleCreateStreams = async (inputs: NewStreamInput[]) => {
+  const handleCreateStreams = async (
+    inputs: NewStreamInput[],
+    onProgress?: (stage: string) => void,
+  ) => {
     const now = Date.now();
     if (mode === "live") {
       if (!wallet) {
@@ -371,7 +415,12 @@ export function App() {
         cliffMs: i.cliffMs,
         cancellable: i.cancellable,
       }));
-      const txHash = await executeLiveOpenStreams(providerConfig, wallet, drafts);
+      const txHash = await executeLiveOpenStreams(
+        providerConfig,
+        wallet,
+        drafts,
+        onProgress,
+      );
       setReceipts((prev) => [
         {
           id: `live-open-${Date.now()}`,
@@ -392,7 +441,7 @@ export function App() {
         title: `${t.toasts.openedStreamsPrefix} ${inputs.length} ${inputs.length > 1 ? t.toasts.openedStreamsPlural : t.toasts.openedStreamsSingle}`,
         detail: `Tx ${formatShortHash(txHash, 12, 8)} · FeeReceipt (~20s)`,
       });
-      window.setTimeout(() => void syncLiveChain(providerConfig), 25_000);
+      schedulePostTxSync(providerConfig, wallet);
       return;
     }
 
@@ -480,36 +529,47 @@ export function App() {
         setWalletModalOpen(true);
         return;
       }
-      const txHash = await executeLiveCancelEarly(
-        providerConfig,
-        wallet,
-        stream.utxo,
-      );
-      setReceipts((prev) => [
-        {
-          id: `live-cancel-${Date.now()}`,
-          kind: "cancel_payout",
-          timestampMs: Date.now(),
-          amountAda: formatLovelaceAsAda(
-            computeStreamSnapshot(
-              stream.datum,
-              stream.utxo.output.amount,
-              Date.now(),
-            ).claimableLovelace,
+      try {
+        const txHash = await executeLiveCancelEarly(
+          providerConfig,
+          wallet,
+          stream.utxo,
+        );
+        setReceipts((prev) => [
+          {
+            id: `live-cancel-${Date.now()}`,
+            kind: "cancel_payout",
+            timestampMs: Date.now(),
+            amountAda: formatLovelaceAsAda(
+              computeStreamSnapshot(
+                stream.datum,
+                stream.utxo.output.amount,
+                Date.now(),
+              ).claimableLovelace,
+            ),
+            counterparty: stream.label,
+            txHash,
+            note: "CancelEarly submitted to Cardano Preprod (~20s)",
+            noteEs: "Cancelación enviada a Cardano Preprod (~20s)",
+          },
+          ...prev,
+        ]);
+        setToast({
+          tone: "success",
+          title: t.toasts.cancelLiveTitle,
+          detail: `Tx ${formatShortHash(txHash, 12, 8)} · CancelPayoutReceipt (~20s)`,
+        });
+        schedulePostTxSync(providerConfig, wallet);
+      } catch (err) {
+        setToast({
+          tone: "warning",
+          title: "Early cancel rejected / Cancelación rechazada",
+          detail: formatWalletError(
+            err,
+            "Only the employer wallet can cancel early before end_time.",
           ),
-          counterparty: stream.label,
-          txHash,
-          note: "CancelEarly submitted to Cardano Preprod (~20s)",
-          noteEs: "Cancelación enviada a Cardano Preprod (~20s)",
-        },
-        ...prev,
-      ]);
-      setToast({
-        tone: "success",
-        title: t.toasts.cancelLiveTitle,
-        detail: `Tx ${formatShortHash(txHash, 12, 8)} · CancelPayoutReceipt (~20s)`,
-      });
-      window.setTimeout(() => void syncLiveChain(providerConfig), 25_000);
+        });
+      }
       return;
     }
 
@@ -596,6 +656,15 @@ export function App() {
       detail: t.toasts.siphonDetail,
     });
   };
+
+  const connectedKeyHash = useMemo(() => {
+    if (!wallet) return null;
+    try {
+      return addressToCredential(wallet.address).hash.toLowerCase();
+    } catch {
+      return null;
+    }
+  }, [wallet]);
 
   const incomingStreams = useMemo(
     () => streams.filter((s) => s.role === "incoming" || s.role === "both"),
@@ -690,6 +759,8 @@ export function App() {
 
               {route.tab === "streams" ? (
                 <MyStreamsView
+                  mode={mode}
+                  connectedKeyHash={connectedKeyHash}
                   streams={incomingStreams}
                   receipts={receipts}
                   protocolPaused={protocolParams.pauseProtocol}
@@ -700,6 +771,7 @@ export function App() {
                 <PayrollTreasuryView
                   mode={mode}
                   connectedAddress={wallet?.address}
+                  connectedBalanceLovelace={wallet?.balanceLovelace}
                   streams={streams}
                   treasury={treasury}
                   protocolParams={protocolParams}
@@ -709,7 +781,17 @@ export function App() {
                   onSimulateSiphon={handleSimulateSiphon}
                 />
               ) : (
-                <AnalyticsRunwayView streams={streams} treasury={treasury} />
+                <AnalyticsRunwayView
+                  streams={streams}
+                  treasury={
+                    mode === "live"
+                      ? {
+                          ...treasury,
+                          lovelaceBalance: wallet?.balanceLovelace ?? 0n,
+                        }
+                      : treasury
+                  }
+                />
               )}
             </main>
           </div>

@@ -22,6 +22,7 @@ import type {
   CardanoNetworkName,
   ProviderSettingsConfig,
   ProviderType,
+  ReceiptRecord,
 } from "../types";
 
 const STORAGE_KEY = "cardanostream.providerConfig.v1";
@@ -169,11 +170,116 @@ export async function connectCip30Wallet(
   };
 }
 
+type BlockfrostAddrTx = {
+  tx_hash: string;
+  block_time: number;
+};
+
+type BlockfrostTxUtxos = {
+  inputs?: Array<{
+    address?: string;
+    amount?: Array<{ unit: string; quantity: string }>;
+  }>;
+  outputs?: Array<{
+    address?: string;
+    amount?: Array<{ unit: string; quantity: string }>;
+  }>;
+};
+
+function sumLovelaceAt(
+  entries: Array<{ address?: string; amount?: Array<{ unit: string; quantity: string }> }> | undefined,
+  targetAddress: string,
+): bigint {
+  if (!entries) return 0n;
+  let total = 0n;
+  for (const e of entries) {
+    if (e.address === targetAddress) {
+      const lovelace = e.amount?.find((a) => a.unit === "lovelace")?.quantity;
+      if (lovelace) total += BigInt(lovelace);
+    }
+  }
+  return total;
+}
+
+async function fetchLiveVaultReceipts(
+  provider: ChainClient,
+  vaultAddress: string,
+): Promise<ReceiptRecord[]> {
+  try {
+    const txs = (await provider.get(
+      `addresses/${vaultAddress}/transactions?order=desc&count=8`,
+    )) as BlockfrostAddrTx[];
+    if (!Array.isArray(txs) || txs.length === 0) return [];
+
+    const records = await Promise.all(
+      txs.slice(0, 6).map(async (tx): Promise<ReceiptRecord | null> => {
+        try {
+          const io = (await provider.get(
+            `txs/${tx.tx_hash}/utxos`,
+          )) as BlockfrostTxUtxos;
+          const vaultIn = sumLovelaceAt(io.inputs, vaultAddress);
+          const vaultOut = sumLovelaceAt(io.outputs, vaultAddress);
+          const tsMs = Number(tx.block_time) * 1000;
+
+          if (vaultIn === 0n && vaultOut > 0n) {
+            return {
+              id: `onchain-${tx.tx_hash}`,
+              kind: "open_fee",
+              timestampMs: tsMs,
+              amountAda: (Number(vaultOut) / 1_000_000).toFixed(6),
+              counterparty: "stream_vault (Preprod)",
+              txHash: tx.tx_hash,
+              note: "Stream opened & locked in stream_vault (FeeReceipt verified)",
+              noteEs: "Stream abierto y bloqueado en stream_vault (FeeReceipt validado)",
+            };
+          }
+
+          if (vaultIn > 0n && vaultOut > 0n) {
+            const withdrawn = vaultIn > vaultOut ? vaultIn - vaultOut : 0n;
+            return {
+              id: `onchain-${tx.tx_hash}`,
+              kind: "claim",
+              timestampMs: tsMs,
+              amountAda: (Number(withdrawn) / 1_000_000).toFixed(6),
+              counterparty: "Beneficiary claim (Preprod)",
+              txHash: tx.tx_hash,
+              note: "Partial withdrawal (continuing stream NFT preserved)",
+              noteEs: "Retiro parcial confirmado (NFT del stream preservado)",
+            };
+          }
+
+          if (vaultIn > 0n && vaultOut === 0n) {
+            return {
+              id: `onchain-${tx.tx_hash}`,
+              kind: "claim",
+              timestampMs: tsMs,
+              amountAda: (Number(vaultIn) / 1_000_000).toFixed(6),
+              counterparty: "Vault closed (Preprod)",
+              txHash: tx.tx_hash,
+              note: "Final claim / early cancel settled — stream NFT burned (-1)",
+              noteEs: "Retiro final o cancelación liquidada — NFT quemado (-1)",
+            };
+          }
+
+          return null;
+        } catch {
+          return null;
+        }
+      }),
+    );
+
+    return records.filter((r): r is ReceiptRecord => r !== null);
+  } catch {
+    return [];
+  }
+}
+
 export async function fetchLiveProtocolData(
   config: ProviderSettingsConfig,
 ): Promise<{
   params: StreamProtocolParams;
   streams: ActiveStream[];
+  receipts: ReceiptRecord[];
 }> {
   const settingsRef = settingsRefFromConfig(config);
   if (!settingsRef) {
@@ -185,15 +291,23 @@ export async function fetchLiveProtocolData(
     throw new Error(`Settings UTxO not found at ${settingsRef.address}.`);
   }
   const { state } = decodeSettings(settingsUtxo.output.plutusData);
-  const network = config.network === "mainnet" ? "mainnet" : config.network === "preview" ? "preview" : "preprod";
+  const network =
+    config.network === "mainnet"
+      ? "mainnet"
+      : config.network === "preview"
+        ? "preview"
+        : "preprod";
   const vault = new StreamVaultContract({
     provider,
     network,
     wallet: undefined as never,
     settings: settingsRef,
   });
-  const streams = await vault.fetchActiveStreams();
-  return { params: state.current, streams };
+  const [streams, receipts] = await Promise.all([
+    vault.fetchActiveStreams(),
+    fetchLiveVaultReceipts(provider, vault.getScripts().address),
+  ]);
+  return { params: state.current, streams, receipts };
 }
 
 export type LiveOpenStreamDraft = {
@@ -204,10 +318,29 @@ export type LiveOpenStreamDraft = {
   cancellable: boolean;
 };
 
+export function formatWalletError(err: unknown, fallback: string): string {
+  if (err instanceof Error && err.message) return err.message;
+  if (typeof err === "object" && err !== null) {
+    if ("info" in err && typeof (err as { info: unknown }).info === "string") {
+      return (err as { info: string }).info;
+    }
+    if ("message" in err && typeof (err as { message: unknown }).message === "string") {
+      return (err as { message: string }).message;
+    }
+    try {
+      return JSON.stringify(err);
+    } catch {
+      return fallback;
+    }
+  }
+  return typeof err === "string" ? err : fallback;
+}
+
 export async function executeLiveOpenStreams(
   config: ProviderSettingsConfig,
   connected: ConnectedWalletState,
   drafts: LiveOpenStreamDraft[],
+  onProgress?: (stage: string) => void,
 ): Promise<string> {
   const settingsRef = settingsRefFromConfig(config);
   if (!settingsRef) throw new Error("Missing deployed Settings reference.");
@@ -225,7 +358,9 @@ export async function executeLiveOpenStreams(
     settings: settingsRef,
   });
   const employer = addressToCredential(connected.address);
-  // Anchor startTime to latest on-chain block time so zero-cliff streams are claimable immediately after confirmation.
+
+  onProgress?.("1/4 · Reading Preprod time & Settings...");
+  console.info("[CardanoStream] 1/4 Reading Preprod time & Settings...");
   const now = await chainTime(provider);
   const specs: OpenStreamSpec[] = drafts.map((d) => ({
     employer,
@@ -237,9 +372,19 @@ export async function executeLiveOpenStreams(
     recoveryTime: now + d.durationMs + 30 * 86_400_000,
     cancellable: d.cancellable,
   }));
+
+  onProgress?.("2/4 · Building & evaluating Plutus V3 tx...");
+  console.info("[CardanoStream] 2/4 Building & evaluating Plutus V3 tx...");
   const built = await vault.openStreams(specs);
+
+  onProgress?.("3/4 · Waiting for Lace signature (open Lace)...");
+  console.info("[CardanoStream] 3/4 Waiting for Lace signature...", built.txHash);
   await built.sign();
+
+  onProgress?.("4/4 · Submitting tx to Cardano Preprod...");
+  console.info("[CardanoStream] 4/4 Submitting tx to Cardano Preprod...");
   await built.submit();
+  console.info("[CardanoStream] Submitted txHash:", built.txHash);
   return built.txHash;
 }
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AlertTriangle, ExternalLink, LogOut, Wallet, X } from "lucide-react";
+import { AlertTriangle, ExternalLink, LogOut, RefreshCw, Wallet, X } from "lucide-react";
 import { formatLovelaceAsAda } from "devx-hackathon-26-off-chain";
 
 import { useI18n } from "../i18n";
@@ -117,17 +117,36 @@ export function WalletModal({
                 </div>
               ) : null}
 
-              <button
-                type="button"
-                onClick={() => {
-                  onDisconnect();
-                  onClose();
-                }}
-                className="inline-flex w-full items-center justify-center gap-2 border border-[var(--accent-crimson-border)] bg-[var(--accent-crimson-bg)] px-4 py-2 font-mono-tabular text-[12px] font-semibold text-[var(--accent-crimson)] uppercase hover:opacity-85"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-                {t.walletModal.disconnect}
-              </button>
+              <div className="flex flex-col gap-2">
+                <button
+                  type="button"
+                  disabled={connectingId !== null}
+                  onClick={() =>
+                    void handleConnect({
+                      id: connected.id,
+                      name: connected.name,
+                      icon: connected.icon,
+                      version: "1.0",
+                    })
+                  }
+                  className="inline-flex w-full items-center justify-center gap-2 border border-[var(--ink-primary)] bg-[var(--bg-canvas)] px-4 py-2 font-mono-tabular text-[12px] font-semibold text-[var(--ink-primary)] uppercase hover:bg-[var(--bg-subtle)] disabled:opacity-50"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  Refresh active Lace account / Actualizar cuenta
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    onDisconnect();
+                    onClose();
+                  }}
+                  className="inline-flex w-full items-center justify-center gap-2 border border-[var(--accent-crimson-border)] bg-[var(--accent-crimson-bg)] px-4 py-2 font-mono-tabular text-[12px] font-semibold text-[var(--accent-crimson)] uppercase hover:opacity-85"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  {t.walletModal.disconnect}
+                </button>
+              </div>
             </div>
           ) : (
             <div className="space-y-3">

@@ -13,13 +13,15 @@ import {
 
 import { useI18n } from "../i18n";
 import { formatShortHash } from "../lib/cardano";
-import type { LabeledStream, ReceiptRecord } from "../types";
+import type { AppMode, LabeledStream, ReceiptRecord } from "../types";
 import {
   LiveAggregateClaimable,
   LiveStreamCounter,
 } from "./LiveAdaCounter";
 
 type MyStreamsViewProps = {
+  mode: AppMode;
+  connectedKeyHash: string | null;
   streams: LabeledStream[];
   receipts: ReceiptRecord[];
   protocolPaused: boolean;
@@ -82,6 +84,8 @@ function MiniSweepDial() {
 }
 
 export function MyStreamsView({
+  mode,
+  connectedKeyHash,
   streams,
   receipts,
   protocolPaused,
@@ -234,7 +238,12 @@ export function MyStreamsView({
                     100,
                 ),
               );
-              const canClaim = !snap.isBeforeCliff && snap.currentLovelace > 0n;
+              const isBeneficiary =
+                mode === "sandbox" ||
+                (connectedKeyHash !== null &&
+                  connectedKeyHash === stream.datum.beneficiary.hash.toLowerCase());
+              const canClaim =
+                !snap.isBeforeCliff && snap.currentLovelace > 0n && isBeneficiary;
               const isBusy = busyStreamId === stream.datum.streamId;
 
               return (
@@ -350,14 +359,25 @@ export function MyStreamsView({
                       type="button"
                       disabled={!canClaim || isBusy}
                       onClick={() => onClaimStream(stream)}
+                      title={
+                        !isBeneficiary && mode === "live"
+                          ? locale === "es"
+                            ? "Conecta la billetera beneficiaria en Lace para retirar"
+                            : "Switch to the beneficiary wallet in Lace to withdraw"
+                          : undefined
+                      }
                       className="inline-flex w-full items-center justify-center gap-1.5 border border-[var(--ink-primary)] bg-[var(--ink-primary)] px-3.5 py-2 font-mono-tabular text-[11px] font-semibold tracking-[0.05em] text-[var(--bg-surface)] uppercase transition-colors hover:border-[var(--accent-chrono)] hover:bg-[var(--accent-chrono)] hover:text-white disabled:cursor-not-allowed disabled:opacity-35 lg:w-auto"
                     >
                       <ArrowDownToLine className="h-3.5 w-3.5" />
                       {isBusy
                         ? t.streams.signing
-                        : snap.isComplete
-                          ? t.streams.finalClaim
-                          : t.streams.withdraw}
+                        : !isBeneficiary && mode === "live"
+                          ? locale === "es"
+                            ? "Solo beneficiario"
+                            : "Beneficiary only"
+                          : snap.isComplete
+                            ? t.streams.finalClaim
+                            : t.streams.withdraw}
                     </button>
                   </div>
                 </div>
@@ -419,7 +439,18 @@ export function MyStreamsView({
                     {r.amountAda} ADA
                   </td>
                   <td className="font-mono-tabular px-4 py-3 text-[var(--ink-muted)]">
-                    {formatShortHash(r.txHash, 10, 6)}
+                    {mode === "live" && /^[0-9a-f]{64}$/i.test(r.txHash) ? (
+                      <a
+                        href={`https://preprod.cardanoscan.io/transaction/${r.txHash}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-[var(--accent-chrono)] underline-offset-2 hover:underline"
+                      >
+                        {formatShortHash(r.txHash, 10, 6)} ↗
+                      </a>
+                    ) : (
+                      formatShortHash(r.txHash, 10, 6)
+                    )}
                   </td>
                   <td className="font-mono-tabular px-5 py-3 text-right text-[var(--ink-muted)]">
                     {new Date(r.timestampMs).toLocaleTimeString(numLocale, {
