@@ -21,10 +21,30 @@ jobs:
         uses: extractions/setup-just@v2
 
       - name: Install Aiken v1.1.24
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          npm install -g @aiken-lang/aikup
-          aikup install v1.1.24
+          set -euo pipefail
+          mkdir -p "$HOME/.aiken/bin" "$HOME/.cache/aiken/packages"
+          TMP_DIR="$(mktemp -d)"
+          ASSET="aiken-x86_64-unknown-linux-musl.tar.gz"
+          BASE="https://github.com/aiken-lang/aiken/releases/download/v1.1.24"
+          curl -fsSL "$BASE/$ASSET" -o "$TMP_DIR/$ASSET"
+          curl -fsSL "$BASE/$ASSET.sha256" -o "$TMP_DIR/$ASSET.sha256"
+          EXPECTED="$(awk '{print $1}' "$TMP_DIR/$ASSET.sha256")"
+          ACTUAL="$(sha256sum "$TMP_DIR/$ASSET" | awk '{print $1}')"
+          test "$EXPECTED" = "$ACTUAL"
+          tar -xzf "$TMP_DIR/$ASSET" -C "$TMP_DIR"
+          BIN="$(find "$TMP_DIR" -name aiken -type f | head -n 1)"
+          install -m 0755 "$BIN" "$HOME/.aiken/bin/aiken"
+          rm -rf "$TMP_DIR"
           echo "$HOME/.aiken/bin" >> "$GITHUB_PATH"
+          curl -fsSL -H "User-Agent: aiken-lang" -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/aiken-lang/stdlib/zipball/v4.0.0" \
+            -o "$HOME/.cache/aiken/packages/aiken-lang-stdlib-v4.0.0.zip"
+          curl -fsSL -H "User-Agent: aiken-lang" -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/input-output-hk/contracts-library-aiken/zipball/v0.2.0" \
+            -o "$HOME/.cache/aiken/packages/input-output-hk-contracts-library-aiken-v0.2.0.zip"
 
       - name: Install Yaci DevKit 0.12
         run: npm install -g @bloxbean/yaci-devkit@0.12
