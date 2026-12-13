@@ -9,6 +9,7 @@ import { BrandMark, ThemeLangControls } from "./ThemeLangControls";
 type LandingPageProps = {
   onLaunchDesk: (tab?: ActiveTab) => void;
   onOpenProviderModal: () => void;
+  showProviderConfig?: boolean;
   streamVaultHash: string;
   payrollGuardHash: string;
 };
@@ -16,6 +17,7 @@ type LandingPageProps = {
 export function LandingPage({
   onLaunchDesk,
   onOpenProviderModal,
+  showProviderConfig = true,
   streamVaultHash,
   payrollGuardHash,
 }: LandingPageProps) {
@@ -572,17 +574,19 @@ export function LandingPage({
               <ArrowUpRight className="h-4 w-4" />
             </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                onLaunchDesk("streams");
-                onOpenProviderModal();
-              }}
-              className="inline-flex items-center gap-2 rounded-[8px] border border-[var(--border-on-dark)] px-5 py-3 font-mono-tabular text-[12px] font-semibold tracking-[0.06em] text-[var(--ink-on-dark)] uppercase transition-colors hover:bg-white/10"
-            >
-              <SlidersHorizontal className="h-3.5 w-3.5" />
-              <span>{t.landing.closingSecondary}</span>
-            </button>
+            {showProviderConfig ? (
+              <button
+                type="button"
+                onClick={() => {
+                  onLaunchDesk("streams");
+                  onOpenProviderModal();
+                }}
+                className="inline-flex items-center gap-2 rounded-[8px] border border-[var(--border-on-dark)] px-5 py-3 font-mono-tabular text-[12px] font-semibold tracking-[0.06em] text-[var(--ink-on-dark)] uppercase transition-colors hover:bg-white/10"
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                <span>{t.landing.closingSecondary}</span>
+              </button>
+            ) : null}
           </div>
         </div>
 

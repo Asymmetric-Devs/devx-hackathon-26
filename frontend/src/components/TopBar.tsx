@@ -27,6 +27,7 @@ type TopBarProps = {
   wallet: ConnectedWalletState | null;
   onOpenWalletModal: () => void;
   onOpenProviderModal: () => void;
+  showProviderConfig?: boolean;
   onRefreshLive?: () => void;
   isSyncing: boolean;
 };
@@ -40,6 +41,7 @@ export function TopBar({
   wallet,
   onOpenWalletModal,
   onOpenProviderModal,
+  showProviderConfig = true,
   onRefreshLive,
   isSyncing,
 }: TopBarProps) {
@@ -63,18 +65,6 @@ export function TopBar({
         >
           <button
             type="button"
-            onClick={() => onToggleMode("sandbox")}
-            title={t.common.localSandbox}
-            className={`rounded-[5px] px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap uppercase transition-colors ${
-              mode === "sandbox"
-                ? "bg-[var(--ink-primary)] text-[var(--bg-surface)] shadow-xs"
-                : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-            }`}
-          >
-            Sandbox
-          </button>
-          <button
-            type="button"
             onClick={() =>
               canUseLive ? onToggleMode("live") : onOpenProviderModal()
             }
@@ -86,6 +76,18 @@ export function TopBar({
             }`}
           >
             Preprod
+          </button>
+          <button
+            type="button"
+            onClick={() => onToggleMode("sandbox")}
+            title={t.common.localSandbox}
+            className={`rounded-[5px] px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap uppercase transition-colors ${
+              mode === "sandbox"
+                ? "bg-[var(--ink-primary)] text-[var(--bg-surface)] shadow-xs"
+                : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+            }`}
+          >
+            Demo
           </button>
         </div>
 
@@ -156,16 +158,18 @@ export function TopBar({
           </button>
         ) : null}
 
-        <button
-          type="button"
-          onClick={onOpenProviderModal}
-          title={t.common.preprodKey}
-          aria-label={t.common.preprodKey}
-          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 font-mono-tabular text-[11px] font-semibold whitespace-nowrap text-[var(--ink-secondary)] uppercase transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
-        >
-          <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
-          <span className="hidden sm:inline">API</span>
-        </button>
+        {showProviderConfig ? (
+          <button
+            type="button"
+            onClick={onOpenProviderModal}
+            title={t.common.preprodKey}
+            aria-label={t.common.preprodKey}
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 font-mono-tabular text-[11px] font-semibold whitespace-nowrap text-[var(--ink-secondary)] uppercase transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
+            <span className="hidden sm:inline">API</span>
+          </button>
+        ) : null}
 
         <button
           type="button"

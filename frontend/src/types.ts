@@ -4,7 +4,7 @@ export type ActiveTab = "streams" | "payroll" | "analytics";
 
 export type AppMode = "sandbox" | "live";
 
-export type ProviderType = "demeter" | "blockfrost" | "koios" | "yaci";
+export type ProviderType = "proxy" | "demeter" | "blockfrost" | "koios" | "yaci";
 
 export type CardanoNetworkName = "preprod" | "preview" | "mainnet" | "devnet";
 
@@ -12,6 +12,7 @@ export type ProviderSettingsConfig = {
   network: CardanoNetworkName;
   providerType: ProviderType;
   providerKey: string;
+  proxyUrl: string;
   indexerUrl: string;
   settingsPolicyId: string;
   settingsTokenName: string;

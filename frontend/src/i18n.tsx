@@ -18,7 +18,7 @@ export const TRANSLATIONS = {
       brandTag: "PLUTUS V3",
       launchDesk: "Launch Desk",
       backToOverview: "Overview",
-      localSandbox: "Local Sandbox",
+      localSandbox: "Demo Mode",
       cardanoPreprod: "Cardano Preprod",
       connectWallet: "Connect wallet",
       preprodKey: "Preprod key",
@@ -44,7 +44,7 @@ export const TRANSLATIONS = {
       heroSecondaryCta: "Inspect mechanism",
       heroProof1: "Non-custodial claims even if paused",
       heroProof2: "0.40% on-chain fee (FeeReceipt)",
-      heroProof3: "Local Sandbox · zero API key required",
+      heroProof3: "Interactive Demo · zero API key required",
       chronoHeader: "CAL. STREAM_VAULT // LIVE DIAL",
       chronoSource: "SmartWallet Treasury",
       chronoVault: "stream_vault NFT",
@@ -126,7 +126,7 @@ export const TRANSLATIONS = {
       modulesKicker: "03 / LIVE WORKSPACE MODULES",
       modulesTitle: "Built for contributors, CFOs, and data analysts.",
       modulesSub:
-        "Jump straight into any view in Local Sandbox or connect your CIP-30 wallet on Cardano Preprod.",
+        "Jump straight into any view in Demo Mode or connect your CIP-30 wallet on Cardano Preprod.",
       mod1Num: "MODULE 01",
       mod1Title: "My Streams",
       mod1Tag: "SELF-CUSTODY CLAIMS",
@@ -151,7 +151,7 @@ export const TRANSLATIONS = {
       closingKicker: "04 / READY TO TEST LOCALLY OR ON PREPROD",
       closingTitle: "Watch ADA stream second by second.",
       closingSub:
-        "Explore the full protocol in Local Sandbox with real MeshJS v2 math, or supply a Demeter, Blockfrost, or Koios Preprod key.",
+        "Connect your CIP-30 wallet on Cardano Preprod or explore every workflow in Demo Mode with real MeshJS v2 math.",
       closingPrimary: "Enter CardanoStream Desk",
       closingSecondary: "Configure Preprod Provider",
       footerStack:
@@ -159,7 +159,7 @@ export const TRANSLATIONS = {
       footerTeam: "Asymmetric Devs · Cardano DevX Hackathon 2026",
     },
     sidebar: {
-      sandboxLedger: "Local sandbox",
+      sandboxLedger: "Demo mode",
       cardanoPrefix: "Cardano",
       streamsLabel: "My Streams",
       streamsCaption: "Live accrued claims",
@@ -385,7 +385,7 @@ export const TRANSLATIONS = {
         "Wallet network does not match the configured Cardano Preprod target. Switch your wallet to Preprod before signing.",
       disconnect: "Disconnect wallet",
       intro:
-        "Select an installed browser wallet extension to sign Cardano Preprod transactions. You can also explore every workflow in Local Sandbox without a wallet.",
+        "Select an installed browser wallet extension to sign Cardano Preprod transactions. You can also explore every workflow in Demo Mode without a wallet.",
       connecting: "Connecting...",
       connect: "Connect",
       noneTitle: "No CIP-30 wallet extension detected",
@@ -415,7 +415,7 @@ export const TRANSLATIONS = {
       syncFailTitle: "Could not sync live provider",
       syncFailDetail:
         "Check your Preprod provider key and Settings addresses.",
-      sandboxTitle: "Switched to Local Sandbox",
+      sandboxTitle: "Switched to Demo Mode",
       sandboxDetail:
         "All live per-second counters, fee formulas, and runway projections run on the real off-chain engine.",
       providerSavedTitle: "Provider settings saved",
@@ -454,7 +454,7 @@ export const TRANSLATIONS = {
       brandTag: "PLUTUS V3",
       launchDesk: "Abrir la app",
       backToOverview: "Inicio",
-      localSandbox: "Sandbox local",
+      localSandbox: "Modo Demo",
       cardanoPreprod: "Cardano Preprod",
       connectWallet: "Conectar billetera",
       preprodKey: "Clave Preprod",
@@ -480,7 +480,7 @@ export const TRANSLATIONS = {
       heroSecondaryCta: "Ver mecanismo",
       heroProof1: "Retiros activos incluso bajo pausa",
       heroProof2: "Fee on-chain del 0,40% (FeeReceipt)",
-      heroProof3: "Sandbox local · sin API key",
+      heroProof3: "Demo interactivo · sin API key",
       chronoHeader: "CAL. STREAM_VAULT // DIAL EN VIVO",
       chronoSource: "Tesorería SmartWallet",
       chronoVault: "NFT stream_vault",
@@ -562,7 +562,7 @@ export const TRANSLATIONS = {
       modulesKicker: "03 / MÓDULOS DE LA APLICACIÓN",
       modulesTitle: "Diseñado para colaboradores, CFOs y analistas de datos.",
       modulesSub:
-        "Accede directo a cualquier vista en modo Sandbox local o conecta tu billetera CIP-30 en Cardano Preprod.",
+        "Accede directo a cualquier vista en Modo Demo o conecta tu billetera CIP-30 en Cardano Preprod.",
       mod1Num: "MÓDULO 01",
       mod1Title: "Mis Streams",
       mod1Tag: "RETIROS SIN CUSTODIA",
@@ -587,7 +587,7 @@ export const TRANSLATIONS = {
       closingKicker: "04 / LISTO PARA PROBAR EN LOCAL O PREPROD",
       closingTitle: "Observa fluir ADA segundo a segundo.",
       closingSub:
-        "Explora el protocolo completo en el Sandbox local con el motor real de MeshJS v2, o configura tu clave Preprod de Demeter, Blockfrost o Koios.",
+        "Conecta tu billetera CIP-30 en Cardano Preprod o explora todo el protocolo en Modo Demo con el motor real de MeshJS v2.",
       closingPrimary: "Entrar al escritorio",
       closingSecondary: "Configurar proveedor Preprod",
       footerStack:
@@ -595,7 +595,7 @@ export const TRANSLATIONS = {
       footerTeam: "Asymmetric Devs · Cardano DevX Hackathon 2026",
     },
     sidebar: {
-      sandboxLedger: "Sandbox local",
+      sandboxLedger: "Modo demo",
       cardanoPrefix: "Cardano",
       streamsLabel: "Mis Streams",
       streamsCaption: "Cobros en tiempo real",
@@ -823,7 +823,7 @@ export const TRANSLATIONS = {
         "La red de la billetera no coincide con Cardano Preprod. Cambia tu billetera a Preprod antes de firmar.",
       disconnect: "Desconectar billetera",
       intro:
-        "Elige una extensión de billetera instalada para firmar transacciones en Cardano Preprod. También puedes explorar todo el flujo en Sandbox local sin billetera.",
+        "Elige una extensión de billetera instalada para firmar transacciones en Cardano Preprod. También puedes explorar todo el flujo en Modo Demo sin billetera.",
       connecting: "Conectando...",
       connect: "Conectar",
       noneTitle: "No se detectó ninguna billetera CIP-30",
@@ -853,7 +853,7 @@ export const TRANSLATIONS = {
       syncFailTitle: "No se pudo sincronizar el proveedor",
       syncFailDetail:
         "Verifica tu API key de Preprod y las direcciones de Settings.",
-      sandboxTitle: "Modo Sandbox local activo",
+      sandboxTitle: "Modo Demo activo",
       sandboxDetail:
         "Los contadores en vivo, comisiones y proyecciones de runway corren sobre el motor off-chain real.",
       providerSavedTitle: "Configuración guardada",

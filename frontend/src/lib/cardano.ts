@@ -52,11 +52,25 @@ export const PREPROD_SETTINGS_ADDRESS =
 export const PREPROD_STREAM_VAULT_POLICY_ID =
   "d0653be35b435763cd3d8bb42430150349fc46c92c0dff1045d21b95";
 
+export function hasEnvManagedProvider(): boolean {
+  const envProxyUrl = (import.meta.env.VITE_PROVIDER_PROXY_URL || "").trim();
+  const envProviderKey = (import.meta.env.VITE_PROVIDER_KEY || "").trim();
+  return envProxyUrl.length > 0 || envProviderKey.length > 0;
+}
+
 export function loadProviderConfig(): ProviderSettingsConfig {
+  const envProxyUrl = (import.meta.env.VITE_PROVIDER_PROXY_URL || "").trim();
+  const envProviderKey = (import.meta.env.VITE_PROVIDER_KEY || "").trim();
+  const defaultProviderType: ProviderType =
+    envProxyUrl && !envProviderKey
+      ? "proxy"
+      : ((import.meta.env.VITE_PROVIDER_TYPE || "blockfrost") as ProviderType);
+
   const defaults: ProviderSettingsConfig = {
     network: (import.meta.env.VITE_CARDANO_NETWORK || "preprod") as CardanoNetworkName,
-    providerType: (import.meta.env.VITE_PROVIDER_TYPE || "blockfrost") as ProviderType,
-    providerKey: import.meta.env.VITE_PROVIDER_KEY || "",
+    providerType: defaultProviderType,
+    providerKey: envProviderKey,
+    proxyUrl: envProxyUrl,
     indexerUrl: import.meta.env.VITE_INDEXER_URL || "http://localhost:8080/api/v1/",
     settingsPolicyId:
       import.meta.env.VITE_SETTINGS_POLICY_ID || PREPROD_SETTINGS_POLICY_ID,
@@ -71,10 +85,17 @@ export function loadProviderConfig(): ProviderSettingsConfig {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (!saved) return defaults;
     const parsed = JSON.parse(saved) as Partial<ProviderSettingsConfig>;
+    const useManagedProxy = envProxyUrl.length > 0 && !parsed.providerKey;
     return {
       ...defaults,
       ...parsed,
+      providerType: useManagedProxy
+        ? "proxy"
+        : parsed.providerType || defaults.providerType,
       providerKey: parsed.providerKey || defaults.providerKey,
+      proxyUrl: useManagedProxy
+        ? envProxyUrl
+        : parsed.proxyUrl || defaults.proxyUrl,
       settingsPolicyId: parsed.settingsPolicyId || defaults.settingsPolicyId,
       settingsTokenName:
         parsed.settingsTokenName || defaults.settingsTokenName,
@@ -95,11 +116,15 @@ export function saveProviderConfig(config: ProviderSettingsConfig): void {
 
 export function hasLiveProviderConfig(config: ProviderSettingsConfig): boolean {
   if (!config.settingsPolicyId || !config.settingsAddress) return false;
+  if (config.providerType === "proxy") return config.proxyUrl.trim().length > 0;
   if (config.providerType === "yaci") return config.indexerUrl.trim().length > 0;
   return config.providerKey.trim().length > 0;
 }
 
 export function createBrowserProvider(config: ProviderSettingsConfig): ChainClient {
+  if (config.providerType === "proxy") {
+    return new BlockfrostProvider(config.proxyUrl.trim().replace(/\/+$/, ""));
+  }
   if (config.providerType === "yaci") {
     return new YaciProvider(config.indexerUrl.trim());
   }

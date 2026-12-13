@@ -33,9 +33,11 @@ export function ProviderConfigModal({
   const canConnectLive =
     draft.settingsPolicyId.trim().length === 56 &&
     draft.settingsAddress.trim().startsWith("addr") &&
-    (draft.providerType === "yaci"
-      ? draft.indexerUrl.trim().length > 0
-      : draft.providerKey.trim().length > 0);
+    (draft.providerType === "proxy"
+      ? draft.proxyUrl.trim().length > 0
+      : draft.providerType === "yaci"
+        ? draft.indexerUrl.trim().length > 0
+        : draft.providerKey.trim().length > 0);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px]">
@@ -76,7 +78,7 @@ export function ProviderConfigModal({
                 {t.providerModal.providerLabel}
               </span>
               <select
-                value={draft.providerType}
+                value={draft.providerType === "proxy" ? "blockfrost" : draft.providerType}
                 onChange={(e) =>
                   setDraft({
                     ...draft,

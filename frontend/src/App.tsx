@@ -19,6 +19,7 @@ import {
   fetchLiveProtocolData,
   formatShortHash,
   formatWalletError,
+  hasEnvManagedProvider,
   hasLiveProviderConfig,
   loadProviderConfig,
   PREPROD_STREAM_VAULT_POLICY_ID,
@@ -145,6 +146,7 @@ export function App() {
     () => hasLiveProviderConfig(providerConfig),
     [providerConfig],
   );
+  const showProviderConfig = useMemo(() => !hasEnvManagedProvider(), []);
 
   const syncLiveChain = useCallback(
     async (cfg: ProviderSettingsConfig) => {
@@ -687,6 +689,7 @@ export function App() {
         <LandingPage
           onLaunchDesk={navigateToDesk}
           onOpenProviderModal={() => setProviderModalOpen(true)}
+          showProviderConfig={showProviderConfig}
           streamVaultHash={SANDBOX_VAULT_HASH}
           payrollGuardHash={SANDBOX_GUARD_HASH}
         />
@@ -736,6 +739,7 @@ export function App() {
               wallet={wallet}
               onOpenWalletModal={() => setWalletModalOpen(true)}
               onOpenProviderModal={() => setProviderModalOpen(true)}
+              showProviderConfig={showProviderConfig}
               onRefreshLive={
                 mode === "live"
                   ? () => void syncLiveChain(providerConfig)
