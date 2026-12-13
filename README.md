@@ -4,6 +4,8 @@ Continuous per-second token streaming and corporate payroll treasury protocol fo
 
 CardanoStream lets companies, DAOs, and clients stream ADA and native tokens continuously over time instead of issuing lump-sum payouts. Beneficiaries watch their balance accrue every second and withdraw earned funds permissionlessly at any time, while finance teams fund a multisig Smart Wallet treasury guarded by on-chain spending caps, outflow isolation, and real-time runway analytics.
 
+> **Live App (Cardano Preprod):** https://cardanostream.asymmetric.com.ar/
+
 ## Repository Structure
 
 ```text
@@ -11,11 +13,13 @@ devx-hackathon-26/
 ├── Justfile                    # Top-level build, test, clean, and frontend commands
 ├── AGENTS.md                   # Monorepo interface contract
 ├── .env                        # Shared network & local devnet connection seam
+├── vercel.json                 # Full-stack Vercel build & /api/blockfrost rewrite
+├── api/blockfrost.mjs          # Server-side Cardano provider proxy (keeps secrets out of JS)
 ├── spec/
 │   └── cardanostream.md        # Protocol specification (datums, redeemers, invariants)
 ├── on-chain/                   # Aiken v1.1.24 Plutus V3 validators (produces blueprint/plutus.json)
 ├── off-chain/                  # MeshJS v2 TypeScript SDK, CLI, CIP-33 ref scripts & analytics engine
-├── frontend/                   # React + Vite + TypeScript web application (CIP-30 & Local Sandbox)
+├── frontend/                   # React + Vite + TypeScript web application (CIP-30 & Demo Mode)
 ├── devnet/                     # Yaci DevKit local chain & integration smoke test
 └── blueprint/                  # Generated CIP-57 Plutus blueprint (plutus.json)
 ```
@@ -53,8 +57,8 @@ just frontend
 
 The command builds the blueprint and off-chain SDK, then starts the local web app at `http://localhost:5173`.
 
-- **Local Sandbox (no API key required):** Leave `VITE_PROVIDER_KEY` empty to explore all views locally — live per-second BigInt counters, withdrawals, protocol pause simulation, Smart Wallet spending-limit enforcement, `payroll_guard` siphon rejection, CSV batch payroll, early cancellation splits, and runway forecasting.
-- **Cardano Preprod (CIP-30 wallet):** Copy [`frontend/.env.example`](frontend/.env.example) to `frontend/.env.local` and supply your Preprod provider key (Demeter, Blockfrost, or Koios), or configure the provider directly from the in-app **Provider** modal. Connect any CIP-30 Preprod wallet (Lace, Eternl, Vespr, or Nami).
+- **Demo Mode (no API key required):** Leave `VITE_PROVIDER_KEY` empty to explore all views locally — live per-second BigInt counters, withdrawals, protocol pause simulation, Smart Wallet spending-limit enforcement, `payroll_guard` siphon rejection, CSV batch payroll, early cancellation splits, and runway forecasting.
+- **Cardano Preprod (CIP-30 wallet):** Copy [`frontend/.env.example`](frontend/.env.example) to `frontend/.env.local` and supply your Preprod provider key (Demeter, Blockfrost, or Koios), or configure the provider directly from the in-app **API** modal. Connect any CIP-30 Preprod wallet (Lace, Eternl, Vespr, or Nami).
 
 ## Protocol Architecture
 
@@ -120,7 +124,10 @@ The off-chain CLI reads `CARDANO_NETWORK` from root [`.env`](.env). When local d
 
 Built by **Asymmetric Devs** for Cardano DevX Hackathon 2026:
 
-- *Team member names, GitHub handles, and roles to be finalized before submission.*
+- **Aldo Omar Andres** — `aldoandres045@gmail.com`
+- **Sixto Feliciano Arrejin** — `arrejinsixto@gmail.com`
+- **Tobias Alejandro Maciel Meister** — `tobiasmaciel03@gmail.com`
+- **Andre Leandro San Lorenzo** — `andreleandrosanlorenzo@gmail.com`
 
 ## Open-Source Attributions
 

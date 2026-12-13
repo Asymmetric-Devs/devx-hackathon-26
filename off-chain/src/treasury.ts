@@ -83,6 +83,37 @@ function invokeOrRefWithdrawal(script: PlutusScript, refUtxo?: UTxO): PartEntry 
   });
 }
 
+function stripInlineDataHash(utxo: UTxO): UTxO {
+  if (utxo.output.plutusData !== undefined && utxo.output.dataHash !== undefined) {
+    return {
+      ...utxo,
+      output: {
+        ...utxo.output,
+        dataHash: undefined,
+      },
+    };
+  }
+  return utxo;
+}
+
+function buildWalletDatum(
+  periodLimitHash: string,
+  payrollGuardHash: string,
+  periodState: SpendingPeriodState,
+): WalletDatum {
+  const spenders = [
+    {
+      scriptHash: periodLimitHash,
+      data: spendingPeriodStateToData(periodState),
+    },
+    {
+      scriptHash: payrollGuardHash,
+      data: 0,
+    },
+  ].sort((a, b) => a.scriptHash.localeCompare(b.scriptHash));
+  return { spenders, depositors: [] };
+}
+
 export const DEFAULT_TREASURY_TOKEN_NAME = "706179726f6c6c5f7472656173757279"; // "payroll_treasury"
 export const DEFAULT_SPEND_TTL_MS = 120_000;
 
@@ -357,19 +388,11 @@ export class PayrollTreasuryContract {
     };
 
     const scripts = deriveTreasuryScripts(deployment, this.networkId);
-    const initialDatum: WalletDatum = {
-      spenders: [
-        {
-          scriptHash: scripts.periodLimitHash,
-          data: spendingPeriodStateToData({ period: 0, accSpend: 0 }),
-        },
-        {
-          scriptHash: scripts.payrollGuardHash,
-          data: 0,
-        },
-      ],
-      depositors: [],
-    };
+    const initialDatum = buildWalletDatum(
+      scripts.periodLimitHash,
+      scripts.payrollGuardHash,
+      { period: 0, accSpend: 0 },
+    );
 
     const parts = walletMintParts({
       script: scripts.walletScript,
@@ -391,10 +414,11 @@ export class PayrollTreasuryContract {
       this.provider.fetchAddressUTxOs(scripts.walletAddress, walletNftUnit),
       findSettingsUtxo(this.provider, scripts.walletSettingsRef),
     ]);
-    const walletUtxo = walletUtxos.find((u) => u.output.plutusData !== undefined);
-    if (!walletUtxo) {
+    const rawWalletUtxo = walletUtxos.find((u) => u.output.plutusData !== undefined);
+    if (!rawWalletUtxo) {
       throw new Error(`Treasury Smart Wallet UTxO not found at ${scripts.walletAddress}`);
     }
+    const walletUtxo = stripInlineDataHash(rawWalletUtxo);
     if (!settingsUtxo) {
       throw new Error(`Wallet Settings UTxO not found at ${scripts.walletSettingsRef.address}`);
     }
@@ -435,19 +459,11 @@ export class PayrollTreasuryContract {
   ): Promise<BuiltTx> {
     const scripts = deriveTreasuryScripts(deployment, this.networkId);
     const state = await this.fetchState(deployment);
-    const datum: WalletDatum = {
-      spenders: [
-        {
-          scriptHash: scripts.periodLimitHash,
-          data: spendingPeriodStateToData(state.periodState),
-        },
-        {
-          scriptHash: scripts.payrollGuardHash,
-          data: 0,
-        },
-      ],
-      depositors: [],
-    };
+    const datum = buildWalletDatum(
+      scripts.periodLimitHash,
+      scripts.payrollGuardHash,
+      state.periodState,
+    );
     const parts = walletDepositParts({
       script: scripts.walletScript,
       walletUtxo: state.walletUtxo,
@@ -554,19 +570,14 @@ export class PayrollTreasuryContract {
       deployment.periodIntervalMs,
     );
 
-    const nextWalletDatum: WalletDatum = {
-      spenders: [
-        {
-          scriptHash: scripts.periodLimitHash,
-          data: spendingPeriodStateToData(nextPeriodState),
-        },
-        {
-          scriptHash: scripts.payrollGuardHash,
-          data: 0,
-        },
-      ],
-      depositors: [],
-    };
+    const nextWalletDatum = buildWalletDatum(
+      scripts.periodLimitHash,
+      scripts.payrollGuardHash,
+      nextPeriodState,
+    );
+
+    const cleanWalletSettingsUtxo = stripInlineDataHash(walletSettingsUtxo);
+    const cleanProtocolSettingsUtxo = stripInlineDataHash(protocolSettingsUtxo);
 
     const walletParts: PartEntry[] = [
       signers.map((keyHash) => guard.pubKey({ keyHash })),
@@ -578,7 +589,7 @@ export class PayrollTreasuryContract {
         script: toPlutusScriptInput(scripts.walletScript, refScripts?.wallet),
         redeemer: { data: walletSpendRedeemer() },
       }),
-      referenceInput({ utxo: walletSettingsUtxo }),
+      referenceInput({ utxo: cleanWalletSettingsUtxo }),
       output({
         label: "wallet",
         address: state.walletUtxo.output.address,
@@ -589,7 +600,7 @@ export class PayrollTreasuryContract {
 
     const streamParts = openStreamsParts({
       settings: deployment.protocolSettings,
-      settingsUtxo: protocolSettingsUtxo,
+      settingsUtxo: cleanProtocolSettingsUtxo,
       protocolParams: protoState.current,
       streamVaultRefUtxo: refScripts?.streamVault,
       streams: [
@@ -646,19 +657,13 @@ export class PayrollTreasuryContract {
       alignedFrom,
       deployment.periodIntervalMs,
     );
-    const nextDatum: WalletDatum = {
-      spenders: [
-        {
-          scriptHash: scripts.periodLimitHash,
-          data: spendingPeriodStateToData(nextPeriodState),
-        },
-        {
-          scriptHash: scripts.payrollGuardHash,
-          data: 0,
-        },
-      ],
-      depositors: [],
-    };
+    const nextDatum = buildWalletDatum(
+      scripts.periodLimitHash,
+      scripts.payrollGuardHash,
+      nextPeriodState,
+    );
+    const cleanWalletSettingsUtxo = stripInlineDataHash(walletSettingsUtxo);
+    const cleanProtocolSettingsUtxo = stripInlineDataHash(protocolSettingsUtxo);
     const changeAmount = subtractAssets(state.walletUtxo.output.amount, [
       { unit: "lovelace", quantity: amountLovelace.toString() },
     ]);
@@ -673,8 +678,8 @@ export class PayrollTreasuryContract {
         script: toPlutusScriptInput(scripts.walletScript, refScripts?.wallet),
         redeemer: { data: walletSpendRedeemer() },
       }),
-      referenceInput({ utxo: walletSettingsUtxo }),
-      referenceInput({ utxo: protocolSettingsUtxo }),
+      referenceInput({ utxo: cleanWalletSettingsUtxo }),
+      referenceInput({ utxo: cleanProtocolSettingsUtxo }),
       output({
         address: recipientAddress,
         value: [{ unit: "lovelace", quantity: amountLovelace.toString() }],
