@@ -1,12 +1,33 @@
-import { ArrowDown, ArrowUpRight, SlidersHorizontal } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import {
+  ArrowDown,
+  ArrowUpRight,
+  ExternalLink,
+  RefreshCw,
+  SlidersHorizontal,
+} from "lucide-react";
+import {
+  computeStreamSnapshot,
+  formatLovelaceAsAda,
+  type StreamProtocolParams,
+} from "devx-hackathon-26-off-chain";
 
 import { useI18n } from "../i18n";
-import { formatShortHash } from "../lib/cardano";
-import type { ActiveTab } from "../types";
+import {
+  formatShortHash,
+  PREPROD_SETTINGS_ADDRESS,
+  PREPROD_STREAM_VAULT_ADDRESS,
+} from "../lib/cardano";
+import type { ActiveTab, AppMode, LabeledStream } from "../types";
 import { HeroChronometer } from "./HeroChronometer";
 import { BrandMark, ThemeLangControls } from "./ThemeLangControls";
 
 type LandingPageProps = {
+  mode: AppMode;
+  network: string;
+  streams: LabeledStream[];
+  protocolParams: StreamProtocolParams;
+  isSyncing: boolean;
   onLaunchDesk: (tab?: ActiveTab) => void;
   onOpenProviderModal: () => void;
   showProviderConfig?: boolean;
@@ -14,7 +35,20 @@ type LandingPageProps = {
   payrollGuardHash: string;
 };
 
+function formatAdaDisplay(lovelace: bigint, locale: string, decimals = 2): string {
+  const num = Number(formatLovelaceAsAda(lovelace));
+  return num.toLocaleString(locale === "es" ? "es-AR" : "en-US", {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  });
+}
+
 export function LandingPage({
+  mode,
+  network,
+  streams,
+  protocolParams,
+  isSyncing,
   onLaunchDesk,
   onOpenProviderModal,
   showProviderConfig = true,
@@ -22,6 +56,70 @@ export function LandingPage({
   payrollGuardHash,
 }: LandingPageProps) {
   const { t, locale } = useI18n();
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+
+  const hasLiveTicker = useMemo(
+    () =>
+      streams.some(
+        (s) =>
+          nowMs >= s.datum.startTime &&
+          nowMs < s.datum.endTime &&
+          BigInt(
+            s.utxo.output.amount.find((a) => a.unit === "lovelace")?.quantity ??
+              "0",
+          ) > 0n,
+      ),
+    [streams, nowMs],
+  );
+
+  useEffect(() => {
+    setNowMs(Date.now());
+  }, [streams]);
+
+  useEffect(() => {
+    if (!hasLiveTicker) return;
+    const id = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [hasLiveTicker]);
+
+  const protocolTotals = useMemo(() => {
+    let lockedLovelace = 0n;
+    let totalCommittedLovelace = 0n;
+    let vestedLovelace = 0n;
+    let withdrawnLovelace = 0n;
+    let claimableLovelace = 0n;
+    let unvestedLovelace = 0n;
+    let ratePerSecLovelace = 0n;
+
+    for (const s of streams) {
+      const snap = computeStreamSnapshot(
+        s.datum,
+        s.utxo.output.amount,
+        nowMs,
+      );
+      lockedLovelace += snap.currentLovelace;
+      totalCommittedLovelace += snap.totalLovelace;
+      vestedLovelace += snap.vestedLovelace;
+      withdrawnLovelace += snap.withdrawnLovelace;
+      claimableLovelace += snap.claimableLovelace;
+      unvestedLovelace += snap.unvestedLovelace;
+      if (!snap.isComplete && nowMs >= s.datum.startTime) {
+        ratePerSecLovelace += snap.ratePerSecondLovelace;
+      }
+    }
+
+    return {
+      lockedLovelace,
+      totalCommittedLovelace,
+      vestedLovelace,
+      withdrawnLovelace,
+      claimableLovelace,
+      unvestedLovelace,
+      ratePerSecLovelace,
+    };
+  }, [streams, nowMs]);
+
+  const feePct = (protocolParams.feeBps / 100).toFixed(2);
 
   const modules: Array<{
     num: string;
@@ -213,6 +311,149 @@ export function LandingPage({
           ))}
         </div>
       </div>
+
+      {/* Live Global Protocol Telemetry */}
+      <section className="border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]">
+        <div className="mx-auto max-w-[1320px] px-5 py-8 sm:px-8">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="live-dot h-2 w-2 rounded-full bg-[var(--accent-chrono)]" />
+              <span className="font-mono-tabular text-[11px] font-semibold tracking-[0.1em] text-[var(--ink-primary)] uppercase">
+                {mode === "live"
+                  ? locale === "es"
+                    ? `TELEMETRÍA GLOBAL ON-CHAIN · CARDANO ${network}`
+                    : `LIVE PROTOCOL TELEMETRY · CARDANO ${network}`
+                  : locale === "es"
+                    ? "RESUMEN GLOBAL DEL PROTOCOLO · MODO DEMO"
+                    : "PROTOCOL TELEMETRY · DEMO SNAPSHOT"}
+              </span>
+              <span className="rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono-tabular text-[10.5px] font-semibold text-[var(--ink-secondary)]">
+                {feePct}% ·{" "}
+                {protocolParams.pauseProtocol
+                  ? locale === "es"
+                    ? "Pausado"
+                    : "Paused"
+                  : t.topbar.settingsLive}
+              </span>
+              {isSyncing ? (
+                <span className="inline-flex items-center gap-1 font-mono-tabular text-[10.5px] text-[var(--ink-muted)]">
+                  <RefreshCw className="h-3 w-3 animate-spin" />
+                  <span>{locale === "es" ? "Sincronizando..." : "Syncing..."}</span>
+                </span>
+              ) : null}
+            </div>
+
+            {mode === "live" ? (
+              <div className="flex flex-wrap items-center gap-2 font-mono-tabular text-[10.5px]">
+                <a
+                  href={`https://preprod.cardanoscan.io/address/${PREPROD_STREAM_VAULT_ADDRESS}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
+                >
+                  <span>stream_vault</span>
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+                <a
+                  href={`https://preprod.cardanoscan.io/address/${PREPROD_SETTINGS_ADDRESS}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
+                >
+                  <span>Settings</span>
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              </div>
+            ) : null}
+          </div>
+
+          <div className="panel-chassis grid grid-cols-1 divide-y divide-[var(--border-hairline)] overflow-hidden sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-y-0">
+            <div className="p-5">
+              <div className="font-mono-tabular text-[10.5px] font-semibold tracking-[0.06em] text-[var(--ink-muted)] uppercase">
+                {locale === "es"
+                  ? "Bloqueado en bóvedas ahora"
+                  : "Locked in vaults now"}
+              </div>
+              <div className="font-mono-tabular mt-1.5 text-[25px] font-semibold tracking-[-0.03em] text-[var(--ink-primary)]">
+                {formatAdaDisplay(protocolTotals.lockedLovelace, locale, 2)}{" "}
+                <span className="text-[13px] font-medium text-[var(--ink-muted)]">
+                  ADA
+                </span>
+              </div>
+              <div className="font-mono-tabular mt-1 text-[11px] text-[var(--ink-secondary)]">
+                {streams.length}{" "}
+                {streams.length === 1
+                  ? locale === "es"
+                    ? "bóveda activa"
+                    : "active vault"
+                  : locale === "es"
+                    ? "bóvedas activas"
+                    : "active vaults"}{" "}
+                · {locale === "es" ? "total comprometido" : "committed"}{" "}
+                {formatAdaDisplay(protocolTotals.totalCommittedLovelace, locale, 0)}{" "}
+                ADA
+              </div>
+            </div>
+
+            <div className="p-5">
+              <div className="font-mono-tabular text-[10.5px] font-semibold tracking-[0.06em] text-[var(--ink-muted)] uppercase">
+                {locale === "es" ? "Total devengado" : "Total accrued"}
+              </div>
+              <div className="font-mono-tabular mt-1.5 text-[25px] font-semibold tracking-[-0.03em] text-[var(--ink-primary)]">
+                {formatAdaDisplay(protocolTotals.vestedLovelace, locale, 2)}{" "}
+                <span className="text-[13px] font-medium text-[var(--ink-muted)]">
+                  ADA
+                </span>
+              </div>
+              <div className="font-mono-tabular mt-1 text-[11px] text-[var(--ink-secondary)]">
+                {locale === "es" ? "Retirado on-chain:" : "Withdrawn on-chain:"}{" "}
+                {formatAdaDisplay(protocolTotals.withdrawnLovelace, locale, 2)} ADA
+              </div>
+            </div>
+
+            <div className="p-5">
+              <div className="font-mono-tabular text-[10.5px] font-semibold tracking-[0.06em] text-[var(--ink-muted)] uppercase">
+                {locale === "es" ? "Disponible ahora" : "Claimable now"}
+              </div>
+              <div
+                className={`font-mono-tabular mt-1.5 text-[25px] font-semibold tracking-[-0.03em] ${
+                  protocolTotals.claimableLovelace > 0n
+                    ? "text-[var(--accent-chrono)]"
+                    : "text-[var(--ink-primary)]"
+                }`}
+              >
+                {formatAdaDisplay(protocolTotals.claimableLovelace, locale, 6)}{" "}
+                <span className="text-[13px] font-medium text-[var(--ink-muted)]">
+                  ADA
+                </span>
+              </div>
+              <div className="font-mono-tabular mt-1 text-[11px] text-[var(--ink-secondary)]">
+                {locale === "es"
+                  ? "Devengado y listo para retirar"
+                  : "Vested & ready for beneficiary claim"}
+              </div>
+            </div>
+
+            <div className="p-5">
+              <div className="font-mono-tabular text-[10.5px] font-semibold tracking-[0.06em] text-[var(--ink-muted)] uppercase">
+                {locale === "es"
+                  ? "Pendiente por devengar"
+                  : "Pending unvested"}
+              </div>
+              <div className="font-mono-tabular mt-1.5 text-[25px] font-semibold tracking-[-0.03em] text-[var(--ink-primary)]">
+                {formatAdaDisplay(protocolTotals.unvestedLovelace, locale, 2)}{" "}
+                <span className="text-[13px] font-medium text-[var(--ink-muted)]">
+                  ADA
+                </span>
+              </div>
+              <div className="font-mono-tabular mt-1 text-[11px] text-[var(--ink-secondary)]">
+                +{formatLovelaceAsAda(protocolTotals.ratePerSecLovelace)} ADA/s{" "}
+                {locale === "es" ? "flujo activo" : "live flow rate"}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
 
       {/* Section 01 — Problem Statement + Animated On-Chain Flow Diagram */}
       <section className="border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]">

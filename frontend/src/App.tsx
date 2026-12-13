@@ -678,19 +678,40 @@ export function App() {
     }
   }, [wallet]);
 
-  const incomingStreams = useMemo(
-    () => streams.filter((s) => s.role === "incoming" || s.role === "both"),
-    [streams],
-  );
+  const incomingStreams = useMemo(() => {
+    if (mode === "sandbox") {
+      return streams.filter((s) => s.role === "incoming" || s.role === "both");
+    }
+    if (!connectedKeyHash) return [];
+    return streams.filter(
+      (s) => s.datum.beneficiary.hash.toLowerCase() === connectedKeyHash,
+    );
+  }, [mode, streams, connectedKeyHash]);
+
+  const outgoingStreams = useMemo(() => {
+    if (mode === "sandbox") return streams;
+    if (!connectedKeyHash) return [];
+    return streams.filter(
+      (s) => s.datum.employer.hash.toLowerCase() === connectedKeyHash,
+    );
+  }, [mode, streams, connectedKeyHash]);
+
+  const resolvedVaultHash =
+    mode === "live" ? PREPROD_STREAM_VAULT_POLICY_ID : SANDBOX_VAULT_HASH;
 
   return (
     <>
       {route.view === "landing" ? (
         <LandingPage
+          mode={mode}
+          network={providerConfig.network}
+          streams={streams}
+          protocolParams={protocolParams}
+          isSyncing={isSyncing}
           onLaunchDesk={navigateToDesk}
           onOpenProviderModal={() => setProviderModalOpen(true)}
           showProviderConfig={showProviderConfig}
-          streamVaultHash={SANDBOX_VAULT_HASH}
+          streamVaultHash={resolvedVaultHash}
           payrollGuardHash={SANDBOX_GUARD_HASH}
         />
       ) : (
@@ -711,14 +732,10 @@ export function App() {
                     }))
                 : undefined
             }
-            streamVaultHash={
-              mode === "live"
-                ? PREPROD_STREAM_VAULT_POLICY_ID
-                : SANDBOX_VAULT_HASH
-            }
+            streamVaultHash={resolvedVaultHash}
             payrollGuardHash={SANDBOX_GUARD_HASH}
             incomingCount={incomingStreams.length}
-            outgoingCount={streams.length}
+            outgoingCount={outgoingStreams.length}
           />
 
           <div className="flex min-w-0 flex-1 flex-col">
@@ -789,6 +806,8 @@ export function App() {
                   receipts={receipts}
                   protocolPaused={protocolParams.pauseProtocol}
                   onClaimStream={handleClaimStream}
+                  onOpenWalletModal={() => setWalletModalOpen(true)}
+                  onSwitchToDemo={() => handleToggleMode("sandbox")}
                   busyStreamId={busyStreamId}
                 />
               ) : route.tab === "payroll" ? (
@@ -796,7 +815,7 @@ export function App() {
                   mode={mode}
                   connectedAddress={wallet?.address}
                   connectedBalanceLovelace={wallet?.balanceLovelace}
-                  streams={streams}
+                  streams={outgoingStreams}
                   treasury={treasury}
                   protocolParams={protocolParams}
                   onCreateStreams={handleCreateStreams}
@@ -806,7 +825,7 @@ export function App() {
                 />
               ) : (
                 <AnalyticsRunwayView
-                  streams={streams}
+                  streams={outgoingStreams}
                   treasury={
                     mode === "live"
                       ? {

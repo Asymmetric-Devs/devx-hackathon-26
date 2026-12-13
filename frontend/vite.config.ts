@@ -39,6 +39,9 @@ export default defineConfig({
   optimizeDeps: {
     esbuildOptions: {
       target: "esnext",
+      define: {
+        global: "globalThis",
+      },
     },
   },
   build: {

@@ -5,6 +5,7 @@ import {
   Clock,
   Lock,
   ShieldCheck,
+  Wallet,
 } from "lucide-react";
 import {
   computeStreamSnapshot,
@@ -26,6 +27,8 @@ type MyStreamsViewProps = {
   receipts: ReceiptRecord[];
   protocolPaused: boolean;
   onClaimStream: (stream: LabeledStream) => Promise<void>;
+  onOpenWalletModal?: () => void;
+  onSwitchToDemo?: () => void;
   busyStreamId: string | null;
 };
 
@@ -118,6 +121,8 @@ export function MyStreamsView({
   receipts,
   protocolPaused,
   onClaimStream,
+  onOpenWalletModal,
+  onSwitchToDemo,
   busyStreamId,
 }: MyStreamsViewProps) {
   const { t, locale } = useI18n();
@@ -255,9 +260,46 @@ export function MyStreamsView({
         </div>
 
         {filteredStreams.length === 0 ? (
-          <div className="p-10 text-center text-[13.5px] text-[var(--ink-muted)]">
-            {t.streams.emptyFilter}
-          </div>
+          mode === "live" && !connectedKeyHash ? (
+            <div className="flex flex-col items-center justify-center gap-4 px-6 py-12 text-center">
+              <p className="max-w-md text-[13.5px] leading-relaxed text-[var(--ink-secondary)]">
+                {locale === "es"
+                  ? "Conecta tu billetera de Cardano Preprod para ver y retirar tus streams entrantes."
+                  : "Connect your Cardano Preprod wallet to view and withdraw your incoming streams."}
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-2.5">
+                {onOpenWalletModal ? (
+                  <button
+                    type="button"
+                    onClick={onOpenWalletModal}
+                    className="inline-flex items-center gap-1.5 rounded-[7px] border border-[var(--accent-chrono)] bg-[var(--accent-chrono)] px-4 py-2 font-mono-tabular text-[11px] font-semibold text-white uppercase shadow-xs transition-all hover:bg-[var(--accent-chrono-hover)]"
+                  >
+                    <Wallet className="h-3.5 w-3.5" />
+                    <span>{t.common.connectWallet}</span>
+                  </button>
+                ) : null}
+                {onSwitchToDemo ? (
+                  <button
+                    type="button"
+                    onClick={onSwitchToDemo}
+                    className="inline-flex items-center gap-1.5 rounded-[7px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-2 font-mono-tabular text-[11px] font-semibold text-[var(--ink-secondary)] uppercase transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
+                  >
+                    <span>
+                      {locale === "es" ? "Probar Modo Demo" : "Try Demo Mode"}
+                    </span>
+                  </button>
+                ) : null}
+              </div>
+            </div>
+          ) : (
+            <div className="p-10 text-center text-[13.5px] text-[var(--ink-muted)]">
+              {mode === "live" && streams.length === 0
+                ? locale === "es"
+                  ? "No se encontraron streams entrantes activos para esta billetera en Cardano Preprod."
+                  : "No active incoming streams found for this wallet on Cardano Preprod."
+                : t.streams.emptyFilter}
+            </div>
+          )
         ) : (
           <div className="divide-y divide-[var(--border-hairline)]">
             {filteredStreams.map((stream) => {

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <circle cx="16" cy="16" r="15" fill="#0b0b0c" stroke="#2b2b30" stroke-width="1.5" />
+  <line x1="16" y1="4.5" x2="16" y2="7.5" stroke="#f6f6f3" stroke-width="1.8" stroke-linecap="round" />
+  <line x1="27.5" y1="16" x2="24.5" y2="16" stroke="#f6f6f3" stroke-width="1.5" stroke-linecap="round" />
+  <line x1="16" y1="27.5" x2="16" y2="24.5" stroke="#f6f6f3" stroke-width="1.5" stroke-linecap="round" />
+  <line x1="4.5" y1="16" x2="7.5" y2="16" stroke="#f6f6f3" stroke-width="1.5" stroke-linecap="round" />
+  <line x1="16" y1="16" x2="16" y2="9.5" stroke="#f6f6f3" stroke-width="1.9" stroke-linecap="round" />
+  <line x1="16" y1="16" x2="21.5" y2="16" stroke="#f6f6f3" stroke-width="1.5" stroke-linecap="round" />
+  <line x1="13.2" y1="18.8" x2="22.5" y2="9.5" stroke="#e63218" stroke-width="1.7" stroke-linecap="round" />
+  <circle cx="22.5" cy="9.5" r="2" fill="#e63218" />
+  <circle cx="16" cy="16" r="1.7" fill="#f6f6f3" />
+</svg>

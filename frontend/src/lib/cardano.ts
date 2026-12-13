@@ -51,6 +51,8 @@ export const PREPROD_SETTINGS_ADDRESS =
   "addr_test1wpqcz09zxhps9vcsdyah63qjh3qmwjfwyeju9s8h0d3rdtgsjc22d";
 export const PREPROD_STREAM_VAULT_POLICY_ID =
   "d0653be35b435763cd3d8bb42430150349fc46c92c0dff1045d21b95";
+export const PREPROD_STREAM_VAULT_ADDRESS =
+  "addr_test1wrgx2wlrtdp4wc7d8k9mgfpsz5p5nlzxeykqmlcsghfph9g64d239";
 
 export function hasEnvManagedProvider(): boolean {
   const envProxyUrl = (import.meta.env.VITE_PROVIDER_PROXY_URL || "").trim();

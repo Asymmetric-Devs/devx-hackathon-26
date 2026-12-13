@@ -352,7 +352,23 @@ export function PayrollTreasuryView({
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border-hairline)]">
-              {streams.map((s) => {
+              {streams.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={6}
+                    className="px-5 py-10 text-center text-[13.5px] text-[var(--ink-muted)]"
+                  >
+                    {mode === "live" && !connectedAddress
+                      ? locale === "es"
+                        ? "Conecta tu billetera de Cardano Preprod para ver o gestionar tus streams de nómina salientes."
+                        : "Connect your Cardano Preprod wallet to view or manage your outgoing payroll streams."
+                      : locale === "es"
+                        ? "Todavía no hay streams salientes para esta billetera."
+                        : "No outgoing streams found for this wallet yet."}
+                  </td>
+                </tr>
+              ) : (
+                streams.map((s) => {
                 const isEnded = Date.now() >= s.datum.endTime;
                 return (
                   <tr
@@ -422,7 +438,8 @@ export function PayrollTreasuryView({
                     </td>
                   </tr>
                 );
-              })}
+              })
+              )}
             </tbody>
           </table>
         </div>
