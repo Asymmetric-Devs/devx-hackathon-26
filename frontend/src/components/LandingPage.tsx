@@ -13,13 +13,6 @@ type LandingPageProps = {
   payrollGuardHash: string;
 };
 
-const STEP_INVARIANTS = [
-  "period_spent + out <= cap(30d)",
-  "net_out(W) <= net_in(V) + fee",
-  "id = blake2b_256(seed_utxo)",
-  "owed = vested(tx.upper_bound)",
-] as const;
-
 export function LandingPage({
   onLaunchDesk,
   onOpenProviderModal,
@@ -43,8 +36,8 @@ export function LandingPage({
       desc: t.landing.mod1Desc,
       cta: t.landing.mod1Cta,
       tab: "streams",
-      tag: "CLAIM / NON-CUSTODIAL",
-      badge: "+ADA/s LIVE",
+      tag: t.landing.mod1Tag,
+      badge: t.landing.mod1Badge,
     },
     {
       num: "02",
@@ -52,8 +45,8 @@ export function LandingPage({
       desc: t.landing.mod2Desc,
       cta: t.landing.mod2Cta,
       tab: "payroll",
-      tag: "SMARTWALLET + PAYROLL_GUARD",
-      badge: "2-OF-3 GUARD",
+      tag: t.landing.mod2Tag,
+      badge: t.landing.mod2Badge,
     },
     {
       num: "03",
@@ -61,8 +54,8 @@ export function LandingPage({
       desc: t.landing.mod3Desc,
       cta: t.landing.mod3Cta,
       tab: "analytics",
-      tag: "RUNWAY + ACCOUNTING CSV",
-      badge: "30 / 60 / 90D",
+      tag: t.landing.mod3Tag,
+      badge: t.landing.mod3Badge,
     },
   ];
 
@@ -259,7 +252,7 @@ export function LandingPage({
               role="img"
               aria-label="CardanoStream on-chain architecture flow"
             >
-              {/* Node 1: SmartWallet */}
+              {/* Node 1: Treasury */}
               <rect
                 x="4"
                 y="14"
@@ -277,18 +270,18 @@ export function LandingPage({
                 fontSize="9.5"
                 fontFamily="IBM Plex Mono, monospace"
               >
-                01 · TREASURY
+                {t.landing.flowNodes[0].kicker}
               </text>
               <text
                 x="102"
                 y="56"
                 textAnchor="middle"
                 fill="#f6f6f3"
-                fontSize="12.5"
+                fontSize="11.5"
                 fontWeight="600"
                 fontFamily="Space Grotesk, sans-serif"
               >
-                SmartWallet (2/3)
+                {t.landing.flowNodes[0].label}
               </text>
 
               <line
@@ -309,7 +302,7 @@ export function LandingPage({
                 className="flow-track"
               />
 
-              {/* Node 2: payroll_guard */}
+              {/* Node 2: Payroll Guard */}
               <rect
                 x="246"
                 y="14"
@@ -327,18 +320,18 @@ export function LandingPage({
                 fontSize="9.5"
                 fontFamily="IBM Plex Mono, monospace"
               >
-                02 · WITHDRAW-0
+                {t.landing.flowNodes[1].kicker}
               </text>
               <text
                 x="344"
                 y="56"
                 textAnchor="middle"
                 fill="#f6f6f3"
-                fontSize="12.5"
+                fontSize="11.5"
                 fontWeight="600"
                 fontFamily="Space Grotesk, sans-serif"
               >
-                payroll_guard + Cap
+                {t.landing.flowNodes[1].label}
               </text>
 
               <line
@@ -359,7 +352,7 @@ export function LandingPage({
                 className="flow-track"
               />
 
-              {/* Node 3: stream_vault */}
+              {/* Node 3: Stream Vault */}
               <rect
                 x="488"
                 y="10"
@@ -379,18 +372,18 @@ export function LandingPage({
                 fontWeight="600"
                 fontFamily="IBM Plex Mono, monospace"
               >
-                03 · 1-OF-1 NFT VAULT
+                {t.landing.flowNodes[2].kicker}
               </text>
               <text
                 x="586"
                 y="56"
                 textAnchor="middle"
                 fill="#f6f6f3"
-                fontSize="13"
+                fontSize="12"
                 fontWeight="700"
                 fontFamily="Space Grotesk, sans-serif"
               >
-                stream_vault + 0.40%
+                {t.landing.flowNodes[2].label}
               </text>
 
               <line
@@ -429,18 +422,18 @@ export function LandingPage({
                 fontSize="9.5"
                 fontFamily="IBM Plex Mono, monospace"
               >
-                04 · PERMISSIONLESS
+                {t.landing.flowNodes[3].kicker}
               </text>
               <text
                 x="823"
                 y="56"
                 textAnchor="middle"
                 fill="#f6f6f3"
-                fontSize="12.5"
+                fontSize="11.5"
                 fontWeight="600"
                 fontFamily="Space Grotesk, sans-serif"
               >
-                Contributor Wallet
+                {t.landing.flowNodes[3].label}
               </text>
             </svg>
           </div>
@@ -461,7 +454,7 @@ export function LandingPage({
           </div>
 
           <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-            {t.landing.steps.map((step, i) => (
+            {t.landing.steps.map((step) => (
               <article
                 key={step.num}
                 className="panel-chassis flex flex-col justify-between p-5 transition-all hover:-translate-y-0.5 hover:border-[var(--border-strong)]"
@@ -485,7 +478,7 @@ export function LandingPage({
                 </div>
 
                 <div className="mt-5 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1.5 font-mono-tabular text-[10.5px] text-[var(--ink-muted)]">
-                  {STEP_INVARIANTS[i]}
+                  {step.rule}
                 </div>
               </article>
             ))}
